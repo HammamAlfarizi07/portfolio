@@ -111,3 +111,100 @@ test('Task 1: placeholder SVG generator creates distinct valid monochrome SVGs a
   });
   assert.ok(uri.startsWith('data:image/svg+xml;charset=utf-8,'));
 });
+
+import {
+  normalizeLanguage,
+  parseHashRoute,
+  buildHash,
+  translateHash,
+  filterWorksByCategory,
+  getAdjacentCase
+} from '../scripts/router.js';
+
+test('Task 2: normalizeLanguage defaults unknown codes to id', () => {
+  assert.equal(normalizeLanguage('en'), 'en');
+  assert.equal(normalizeLanguage('EN'), 'en');
+  assert.equal(normalizeLanguage('id'), 'id');
+  assert.equal(normalizeLanguage('fr'), 'id');
+  assert.equal(normalizeLanguage(null), 'id');
+});
+
+test('Task 2: parseHashRoute resolves home, contact, about, work, pure category, empty, and error routes', () => {
+  assert.equal(parseHashRoute('', 'id', PORTFOLIO_DATA).view, 'home');
+  assert.equal(parseHashRoute('#beranda', 'id', PORTFOLIO_DATA).view, 'home');
+  assert.equal(parseHashRoute('#home', 'en', PORTFOLIO_DATA).view, 'home');
+  assert.equal(parseHashRoute('#kontak', 'id', PORTFOLIO_DATA).view, 'contact');
+  assert.equal(parseHashRoute('#contact', 'en', PORTFOLIO_DATA).view, 'contact');
+  assert.equal(parseHashRoute('#tentang', 'id', PORTFOLIO_DATA).view, 'about');
+  assert.equal(parseHashRoute('#about', 'en', PORTFOLIO_DATA).view, 'about');
+
+  assert.deepEqual(parseHashRoute('#semua-karya', 'id', PORTFOLIO_DATA), {
+    view: 'work',
+    category: null,
+    slug: null,
+    workIndex: -1,
+    totalWorks: 12
+  });
+  assert.deepEqual(parseHashRoute('#all-work/category-02', 'en', PORTFOLIO_DATA), {
+    view: 'work',
+    category: 'kategori-02',
+    slug: null,
+    workIndex: -1,
+    totalWorks: 12
+  });
+  assert.deepEqual(parseHashRoute('#semua-karya/kosong', 'id', PORTFOLIO_DATA), {
+    view: 'work',
+    category: 'kosong',
+    slug: null,
+    workIndex: -1,
+    totalWorks: 12
+  });
+  assert.deepEqual(parseHashRoute('#case-karya-05', 'id', PORTFOLIO_DATA), {
+    view: 'case',
+    category: 'kategori-02',
+    slug: 'karya-05',
+    workIndex: 4,
+    totalWorks: 12
+  });
+  assert.deepEqual(parseHashRoute('#case-tidak-ada', 'id', PORTFOLIO_DATA), {
+    view: 'error',
+    category: null,
+    slug: 'tidak-ada',
+    workIndex: -1,
+    totalWorks: 12
+  });
+  assert.deepEqual(parseHashRoute('#halaman-asal', 'id', PORTFOLIO_DATA), {
+    view: 'error',
+    category: null,
+    slug: 'halaman-asal',
+    workIndex: -1,
+    totalWorks: 12
+  });
+});
+
+test('Task 2: translateHash preserves deep routes and category filters across ID and EN', () => {
+  assert.equal(translateHash('#semua-karya/kategori-02', 'en', PORTFOLIO_DATA), '#all-work/category-02');
+  assert.equal(translateHash('#all-work/category-03', 'id', PORTFOLIO_DATA), '#semua-karya/kategori-03');
+  assert.equal(translateHash('#semua-karya/kosong', 'en', PORTFOLIO_DATA), '#all-work/empty');
+  assert.equal(translateHash('#all-work/empty', 'id', PORTFOLIO_DATA), '#semua-karya/kosong');
+  assert.equal(translateHash('#tentang', 'en', PORTFOLIO_DATA), '#about');
+  assert.equal(translateHash('#contact', 'id', PORTFOLIO_DATA), '#kontak');
+  assert.equal(translateHash('#case-karya-05', 'en', PORTFOLIO_DATA), '#case-karya-05');
+  assert.equal(buildHash({ view: 'work', category: 'kategori-04' }, 'en', PORTFOLIO_DATA), '#all-work/category-04');
+});
+
+test('Task 2: filterWorksByCategory filters strictly and getAdjacentCase wraps cleanly', () => {
+  assert.equal(filterWorksByCategory(PORTFOLIO_DATA.works, null).length, 12);
+  const cat2 = filterWorksByCategory(PORTFOLIO_DATA.works, 'kategori-02');
+  assert.deepEqual(
+    cat2.map((w) => w.slug),
+    ['karya-04', 'karya-05', 'karya-06']
+  );
+  assert.deepEqual(filterWorksByCategory(PORTFOLIO_DATA.works, 'kosong'), []);
+
+  const adj = getAdjacentCase(PORTFOLIO_DATA.works, 'karya-12');
+  assert.equal(adj.current?.slug, 'karya-12');
+  assert.equal(adj.next?.slug, 'karya-01');
+  assert.equal(adj.index, 11);
+  assert.equal(adj.total, 12);
+});
