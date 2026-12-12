@@ -752,10 +752,14 @@ function mountPortfolioApp() {
     }
   }
 
-  function renderCurrentRoute() {
+  function renderCurrentRoute(eventOrOptions) {
+    const preserveScroll = Boolean(eventOrOptions && eventOrOptions.preserveScroll);
+    const savedX = preserveScroll ? Number(eventOrOptions.scrollX) || 0 : 0;
+    const savedY = preserveScroll ? Number(eventOrOptions.scrollY) || 0 : 0;
+
     const ui = PORTFOLIO_DATA.ui[state.lang];
     const route = parseHashRoute(window.location.hash, state.lang, PORTFOLIO_DATA);
-    closeIndexDrawer(false);
+    if (!preserveScroll) closeIndexDrawer(false);
     syncChromeLabels(route);
 
     els.viewStatus.textContent = ui.nav.announcedView[route.view] || '';
@@ -763,21 +767,23 @@ function mountPortfolioApp() {
     if (route.view === 'home' || route.view === 'contact') {
       appRoot.innerHTML = renderHomeAndContactMarkup(state.lang, PORTFOLIO_DATA);
       wireHomeInteractions();
-      if (route.view === 'contact') {
-        const contactId = state.lang === 'en' ? 'contact' : 'kontak';
-        const contactSection = document.getElementById(contactId);
-        const contactHeading = document.getElementById('contact-heading');
-        if (contactSection) {
-          contactSection.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      if (!preserveScroll) {
+        if (route.view === 'contact') {
+          const contactId = state.lang === 'en' ? 'contact' : 'kontak';
+          const contactSection = document.getElementById(contactId);
+          const contactHeading = document.getElementById('contact-heading');
+          if (contactSection) {
+            contactSection.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }
+          if (contactHeading) contactHeading.focus({ preventScroll: true });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
         }
-        if (contactHeading) contactHeading.focus({ preventScroll: true });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     } else if (route.view === 'work') {
       appRoot.innerHTML = renderWorkViewMarkup(route.category, state.lang, PORTFOLIO_DATA);
       wireWorkInteractions();
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'auto' });
     } else if (route.view === 'case') {
       const work = PORTFOLIO_DATA.works[route.workIndex];
       appRoot.innerHTML = renderCaseStudyMarkup(
@@ -788,13 +794,17 @@ function mountPortfolioApp() {
         PORTFOLIO_DATA
       );
       wireMotionControls();
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'auto' });
     } else if (route.view === 'about') {
       appRoot.innerHTML = renderAboutMarkup(state.lang, PORTFOLIO_DATA);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'auto' });
     } else {
       appRoot.innerHTML = renderErrorMarkup(state.lang, PORTFOLIO_DATA);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    if (preserveScroll) {
+      window.scrollTo({ top: savedY, left: savedX, behavior: 'auto' });
     }
   }
 
@@ -803,15 +813,16 @@ function mountPortfolioApp() {
   window.addEventListener('resize', updateCarouselButtons, { passive: true });
 
   els.langToggle.addEventListener('click', () => {
+    const savedX = window.scrollX;
+    const savedY = window.scrollY;
     const nextLang = state.lang === 'id' ? 'en' : 'id';
     const translatedHash = translateHash(window.location.hash, nextLang, PORTFOLIO_DATA);
     state.lang = nextLang;
     localStorage.setItem('portfolio_lang', nextLang);
-    if (window.location.hash !== translatedHash) {
-      window.location.hash = translatedHash;
-    } else {
-      renderCurrentRoute();
+    if (window.location.hash && window.location.hash !== translatedHash) {
+      history.replaceState(null, '', translatedHash);
     }
+    renderCurrentRoute({ preserveScroll: true, scrollX: savedX, scrollY: savedY });
   });
 
   els.mobileMenuToggle.addEventListener('click', () => {

@@ -361,3 +361,11 @@ test('Revision Layout 01: CSS styles accordion grid-template-rows and rightward 
   assert.match(js, /window\.addEventListener\('pointerup'/);
   assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*:\s*'smooth'/);
 });
+
+test('Regression: language toggle uses replaceState and preserveScroll so switching ID/EN never scrolls down', () => {
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+
+  assert.match(js, /preserveScroll/);
+  assert.match(js, /history\.replaceState\(null,\s*'',\s*translatedHash\)/);
+  assert.equal(/els\.langToggle\.addEventListener\('click'[\s\S]*?window\.location\.hash\s*=\s*translatedHash/.test(js), false);
+});
