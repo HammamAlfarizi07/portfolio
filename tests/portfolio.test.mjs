@@ -270,6 +270,7 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
 
 import {
   renderStatementMarkup,
+  renderHomeAndContactMarkup,
   renderPreviewStripMarkup,
   renderWorkGridMarkup,
   renderCaseStudyMarkup,
@@ -277,15 +278,19 @@ import {
   renderErrorMarkup
 } from '../scripts/app.js';
 
-test('Task 4: renderStatementMarkup emits hero headline with fetchpriority=high, dynamic counts, and touch preview buttons', () => {
+test('Task 4: renderStatementMarkup emits hero headline with fetchpriority=high, dynamic counts, and clean final period', () => {
   const html = renderStatementMarkup('id', PORTFOLIO_DATA);
   assert.match(html, /<h1 class="statement">/);
   assert.match(html, /fetchpriority="high"/);
   assert.match(html, /width="240" height="180" alt=""/);
   assert.match(html, /href="#semua-karya\/kategori-01"/);
   assert.match(html, /class="role-count">03<\/span>/);
-  assert.match(html, /class="role-preview-btn"[^>]*data-category="kategori-01"/);
+  assert.equal(html.includes('role-preview-btn'), false);
+  assert.match(html, /\.<\/h1>$/);
   assert.equal(html.includes('\u2014'), false);
+
+  const homeHtml = renderHomeAndContactMarkup('id', PORTFOLIO_DATA);
+  assert.match(homeHtml, /class="role-preview-btn"[^>]*data-category="kategori-01"/);
 });
 
 test('Task 4: renderWorkGridMarkup supports pure filtering and explicit empty state with reset action', () => {
@@ -327,4 +332,13 @@ test('Task 4: renderAboutMarkup and renderErrorMarkup produce valid portrait dim
   assert.equal((stripHtml.match(/class="strip-thumb"/g) || []).length, 3);
   assert.match(stripHtml, /href="#semua-karya\/kategori-01"/);
   assert.match(stripHtml, /data-action="close-strip"/);
+});
+
+test('Task 5 regressions: [hidden] overrides flex display, mobile role links exceed 44px height, and strip pinning avoids hover double-toggle', () => {
+  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*\.role-link[\s\S]*padding-top:/);
+  assert.match(js, /stripPinned/);
 });

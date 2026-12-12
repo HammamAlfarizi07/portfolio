@@ -83,6 +83,10 @@ button {
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
@@ -291,21 +295,37 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   font-weight: 600;
 }
 
-.role-preview-btn {
+.touch-preview-bar {
   display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.touch-preview-label {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+.role-preview-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  margin-left: 6px;
-  padding: 0 10px;
+  padding: 0 12px;
   font-size: 13px;
-  font-weight: 600;
-  vertical-align: middle;
+  font-weight: 500;
   border: 1px solid var(--fg);
   background: var(--bg);
   color: var(--fg);
   letter-spacing: 0;
+}
+
+.role-preview-btn[aria-expanded="true"] {
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .chip {
@@ -1126,10 +1146,14 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   font-size: 15px;
 }
 
-/* Touch devices: show explicit role preview toggle so no hover-only trap exists */
+/* Touch devices: show clean preview controls below headline so no hover-only trap exists */
 @media (hover: none) {
-  .role-preview-btn {
-    display: inline-flex;
+  .touch-preview-bar {
+    display: flex;
+  }
+
+  .hint {
+    display: none;
   }
 }
 
@@ -1232,8 +1256,13 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   }
 
   .statement {
-    font-size: clamp(30px, 8.6vw, 44px);
-    line-height: 1.12;
+    font-size: clamp(32px, 8.6vw, 44px);
+    line-height: 1.32;
+  }
+
+  .role-link {
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
 
   .chip {
@@ -1242,18 +1271,16 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
     border-width: 1px;
   }
 
-  .role-preview-btn {
-    display: inline-flex;
-    min-height: 44px;
-    margin-top: 4px;
-  }
-
   .hint-row {
     justify-content: flex-start;
   }
 
   .hint {
-    text-align: left;
+    display: none;
+  }
+
+  .touch-preview-bar {
+    display: flex;
   }
 
   .strip {

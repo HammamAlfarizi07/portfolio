@@ -45,18 +45,17 @@ export function renderStatementMarkup(lang, data) {
     const count = String(counts[cat.id] || 0).padStart(2, '0');
     const href = buildHash({ view: 'work', category: cat.id }, activeLang, data);
     const label = escapeHtml(cat.label[activeLang]);
-    const previewAria = `${escapeHtml(ui.hero.previewLabel)} ${label}`;
-    const chipAfter = chips[idx + 2] ? ` ${getChipImgMarkup(chips[idx + 2], false)}` : '';
+    const chipInline = idx < data.categories.length - 1 && chips[idx + 2] ? ` ${getChipImgMarkup(chips[idx + 2], false)}` : '';
     const separator = idx === data.categories.length - 2 ? ` ${connectorAnd} ` : idx < data.categories.length - 1 ? ', ' : '.';
 
-    return `<span class="role-group" data-category="${escapeHtml(cat.id)}"><a class="role-link" href="${href}" data-category="${escapeHtml(cat.id)}">${label}<span class="role-count">${count}</span></a><button type="button" class="role-preview-btn" data-action="preview-role" data-category="${escapeHtml(cat.id)}" aria-expanded="false" aria-label="${previewAria}">?</button></span>${chipAfter}${separator}`;
+    return `<span class="role-group" data-category="${escapeHtml(cat.id)}"><a class="role-link" href="${href}" data-category="${escapeHtml(cat.id)}">${label}<span class="role-count">${count}</span></a></span>${chipInline}${separator}`;
   });
 
   const leadChip = getChipImgMarkup(chips[0], true);
   const midChip = getChipImgMarkup(chips[1], false);
-  const tailChip = chips[6] ? ` ${getChipImgMarkup(chips[6], false)}` : '';
+  const roleChip = chips[6] ? ` ${getChipImgMarkup(chips[6], false)}` : '';
 
-  return `<h1 class="statement">${escapeHtml(ui.hero.greeting)} ${leadChip} ${escapeHtml(ui.hero.ownerName)}, ${midChip} ${escapeHtml(ui.hero.primaryRole)}: ${roleMarkup.join('')}${tailChip}</h1>`;
+  return `<h1 class="statement">${escapeHtml(ui.hero.greeting)} ${leadChip} ${escapeHtml(ui.hero.ownerName)}, ${midChip} ${escapeHtml(ui.hero.primaryRole)}${roleChip}: ${roleMarkup.join('')}</h1>`;
 }
 
 export function renderHomeAndContactMarkup(lang, data) {
@@ -74,6 +73,13 @@ export function renderHomeAndContactMarkup(lang, data) {
     )
     .join('');
 
+  const touchPreviewBtns = data.categories
+    .map((cat) => {
+      const shortLabel = escapeHtml(cat.shortLabel[activeLang]);
+      return `<button type="button" class="role-preview-btn" data-action="preview-role" data-category="${escapeHtml(cat.id)}" aria-expanded="false">${shortLabel}</button>`;
+    })
+    .join('');
+
   return `
     <section id="${homeId}" class="home" aria-label="${escapeHtml(ui.nav.backHome)}">
       <div class="stage">
@@ -81,6 +87,10 @@ export function renderHomeAndContactMarkup(lang, data) {
           ${renderStatementMarkup(activeLang, data)}
         </div>
         <div class="hint-row">
+          <div class="touch-preview-bar" role="group" aria-label="${escapeHtml(ui.hero.previewLabel)}">
+            <span class="touch-preview-label">${escapeHtml(ui.hero.previewLabel)}:</span>
+            ${touchPreviewBtns}
+          </div>
           <p class="hint" id="hero-hint">${escapeHtml(ui.hero.hintDesktop)}</p>
         </div>
       </div>
@@ -453,6 +463,7 @@ function mountPortfolioApp() {
   const state = {
     lang: normalizeLanguage(localStorage.getItem('portfolio_lang') || document.documentElement.lang),
     activeStripCategory: null,
+    stripPinned: false,
     lastFocusedBeforeModal: null,
     lastFocusedBeforeStrip: null,
     rafPending: false
@@ -494,6 +505,7 @@ function mountPortfolioApp() {
 
   function closePreviewStrip(restoreFocus = false) {
     state.activeStripCategory = null;
+    state.stripPinned = false;
     els.previewStrip.hidden = true;
     els.previewStrip.innerHTML = '';
 
@@ -501,10 +513,10 @@ function mountPortfolioApp() {
     if (statement) {
       statement.classList.remove('is-dimmed');
       statement.querySelectorAll('.role-group').forEach((g) => g.classList.remove('is-active'));
-      statement
-        .querySelectorAll('.role-preview-btn')
-        .forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
     }
+    appRoot
+      .querySelectorAll('.role-preview-btn')
+      .forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
 
     if (restoreFocus && state.lastFocusedBeforeStrip) {
       state.lastFocusedBeforeStrip.focus();
@@ -512,11 +524,12 @@ function mountPortfolioApp() {
     }
   }
 
-  function openPreviewStrip(categoryId, triggerEl = null) {
+  function openPreviewStrip(categoryId, triggerEl = null, pinned = false) {
     const markup = renderPreviewStripMarkup(categoryId, state.lang, PORTFOLIO_DATA);
     if (!markup) return;
 
     state.activeStripCategory = categoryId;
+    state.stripPinned = pinned;
     if (triggerEl) state.lastFocusedBeforeStrip = triggerEl;
     els.previewStrip.innerHTML = markup;
     els.previewStrip.hidden = false;
@@ -525,12 +538,12 @@ function mountPortfolioApp() {
     if (statement) {
       statement.classList.add('is-dimmed');
       statement.querySelectorAll('.role-group').forEach((group) => {
-        const match = group.dataset.category === categoryId;
-        group.classList.toggle('is-active', match);
-        const btn = group.querySelector('.role-preview-btn');
-        if (btn) btn.setAttribute('aria-expanded', match ? 'true' : 'false');
+        group.classList.toggle('is-active', group.dataset.category === categoryId);
       });
     }
+    appRoot.querySelectorAll('.role-preview-btn').forEach((btn) => {
+      btn.setAttribute('aria-expanded', btn.dataset.category === categoryId ? 'true' : 'false');
+    });
   }
 
   function updateChipScrollProgress() {
@@ -621,31 +634,32 @@ function mountPortfolioApp() {
     appRoot.querySelectorAll('.role-group').forEach((group) => {
       const categoryId = group.dataset.category;
       const roleLink = group.querySelector('.role-link');
-      const previewBtn = group.querySelector('.role-preview-btn');
 
       group.addEventListener('mouseenter', () => {
-        if (supportsHover()) openPreviewStrip(categoryId);
+        if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, null, false);
       });
       group.addEventListener('mouseleave', (event) => {
-        if (!supportsHover()) return;
+        if (!supportsHover() || state.stripPinned) return;
         const nextTarget = event.relatedTarget;
         if (nextTarget && els.previewStrip.contains(nextTarget)) return;
         closePreviewStrip(false);
       });
       if (roleLink) {
         roleLink.addEventListener('focus', () => {
-          if (supportsHover()) openPreviewStrip(categoryId);
+          if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, null, false);
         });
       }
-      if (previewBtn) {
-        previewBtn.addEventListener('click', () => {
-          if (state.activeStripCategory === categoryId) {
-            closePreviewStrip(false);
-          } else {
-            openPreviewStrip(categoryId, previewBtn);
-          }
-        });
-      }
+    });
+
+    appRoot.querySelectorAll('.role-preview-btn').forEach((previewBtn) => {
+      const categoryId = previewBtn.dataset.category;
+      previewBtn.addEventListener('click', () => {
+        if (state.stripPinned && state.activeStripCategory === categoryId) {
+          closePreviewStrip(false);
+        } else {
+          openPreviewStrip(categoryId, previewBtn, true);
+        }
+      });
     });
   }
 
@@ -831,7 +845,7 @@ function mountPortfolioApp() {
   });
 
   els.previewStrip.addEventListener('mouseleave', (event) => {
-    if (!supportsHover()) return;
+    if (!supportsHover() || state.stripPinned) return;
     const nextTarget = event.relatedTarget;
     if (nextTarget && nextTarget.closest && nextTarget.closest('.role-group')) return;
     closePreviewStrip(false);
