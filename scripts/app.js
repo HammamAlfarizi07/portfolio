@@ -519,6 +519,7 @@ function mountPortfolioApp() {
     appRoot.querySelectorAll('.index-row').forEach((row) => {
       const isExpanded = row.dataset.category === state.expandedCategory;
       row.classList.toggle('is-expanded', isExpanded);
+      row.classList.toggle('is-pinned', isExpanded && state.drawerPinned);
       const btn = row.querySelector('.index-preview-btn');
       const drawer = row.querySelector('.index-row-drawer');
       if (btn) btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');

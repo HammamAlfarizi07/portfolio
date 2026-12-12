@@ -441,6 +441,14 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   flex-shrink: 0;
 }
 
+.index-drawer-close {
+  display: none;
+}
+
+.index-row.is-pinned .index-drawer-close {
+  display: inline-flex;
+}
+
 .home-footnote {
   margin: 28px 0 0;
   font-size: 14px;

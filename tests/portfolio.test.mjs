@@ -241,7 +241,7 @@ test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and
   assert.match(html, /<dialog id="placeholder-modal"[^>]*>/);
   assert.equal(html.includes('aria-label="Tutup dialog"'), false);
   assert.equal(/user-scalable=no|maximum-scale=1/i.test(html), false);
-  assert.match(html, /<script type="module" src="\.\/scripts\/app\.js"><\/script>/);
+  assert.match(html, /<script type="module" src="\.\/scripts\/app\.js(\?[^"]*)?"><\/script>/);
   assert.equal(html.includes('\u2014'), false);
 });
 
