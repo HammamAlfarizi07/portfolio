@@ -626,6 +626,12 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   margin-left: 0;
 }
 
+.wc-card-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 @media (hover: hover) and (min-width: 601px) {
   .wc:hover,
   .wc:focus-within {

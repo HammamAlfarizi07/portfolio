@@ -267,3 +267,64 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
   assert.match(dimOut, /normal text \(4\.5:1\):\s*PASS/);
   assert.match(dimOut, /large text\s*\(3\.0:1\):\s*PASS/);
 });
+
+import {
+  renderStatementMarkup,
+  renderPreviewStripMarkup,
+  renderWorkGridMarkup,
+  renderCaseStudyMarkup,
+  renderAboutMarkup,
+  renderErrorMarkup
+} from '../scripts/app.js';
+
+test('Task 4: renderStatementMarkup emits hero headline with fetchpriority=high, dynamic counts, and touch preview buttons', () => {
+  const html = renderStatementMarkup('id', PORTFOLIO_DATA);
+  assert.match(html, /<h1 class="statement">/);
+  assert.match(html, /fetchpriority="high"/);
+  assert.match(html, /width="240" height="180" alt=""/);
+  assert.match(html, /href="#semua-karya\/kategori-01"/);
+  assert.match(html, /class="role-count">03<\/span>/);
+  assert.match(html, /class="role-preview-btn"[^>]*data-category="kategori-01"/);
+  assert.equal(html.includes('\u2014'), false);
+});
+
+test('Task 4: renderWorkGridMarkup supports pure filtering and explicit empty state with reset action', () => {
+  const emptyHtml = renderWorkGridMarkup([], 'kosong', 'id', PORTFOLIO_DATA);
+  assert.match(emptyHtml, /class="state-panel state-empty"/);
+  assert.match(emptyHtml, /Belum ada karya di kategori ini/);
+  assert.match(emptyHtml, /data-action="reset-filter"/);
+
+  const filteredHtml = renderWorkGridMarkup(PORTFOLIO_DATA.works.slice(0, 3), 'kategori-01', 'id', PORTFOLIO_DATA);
+  const cards = filteredHtml.match(/class="wc"/g) || [];
+  assert.equal(cards.length, 3);
+  assert.match(filteredHtml, /href="#case-karya-01"/);
+  assert.match(filteredHtml, /href="#case-karya-03"/);
+  assert.equal(filteredHtml.includes('#case-karya-04'), false);
+});
+
+test('Task 4: renderCaseStudyMarkup emits 4-col meta, process rows, motion PAUSE button, and next link', () => {
+  const html = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'id', PORTFOLIO_DATA);
+  assert.match(html, /<h1 class="page-title">Lorem Ipsum Karya 01<\/h1>/i);
+  assert.equal((html.match(/class="meta-cell"/g) || []).length, 4);
+  assert.match(html, /class="kw"/);
+  assert.match(html, /<button type="button" class="vbtn" data-action="toggle-motion" aria-pressed="true">PAUSE<\/button>/);
+  assert.match(html, /href="#case-karya-02"/);
+});
+
+test('Task 4: renderAboutMarkup and renderErrorMarkup produce valid portrait dimensions, clients, and recovery actions', () => {
+  const aboutHtml = renderAboutMarkup('en', PORTFOLIO_DATA);
+  assert.match(aboutHtml, /<h1 class="page-title">About<\/h1>/);
+  assert.match(aboutHtml, /width="800" height="640"/);
+  assert.equal((aboutHtml.match(/class="client-card"/g) || []).length, 4);
+  assert.match(aboutHtml, /href="#contact"/);
+
+  const errorHtml = renderErrorMarkup('id', PORTFOLIO_DATA);
+  assert.match(errorHtml, /Halaman atau studi kasus tidak ditemukan/);
+  assert.match(errorHtml, /href="#semua-karya"/);
+  assert.match(errorHtml, /href="#beranda"/);
+
+  const stripHtml = renderPreviewStripMarkup('kategori-01', 'id', PORTFOLIO_DATA);
+  assert.equal((stripHtml.match(/class="strip-thumb"/g) || []).length, 3);
+  assert.match(stripHtml, /href="#semua-karya\/kategori-01"/);
+  assert.match(stripHtml, /data-action="close-strip"/);
+});
