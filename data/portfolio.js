@@ -1,6 +1,6 @@
 /**
- * Centralized bilingual (ID and EN) portfolio dictionary and placeholder works.
- * Replace placeholder strings, role names, and media frames with your real portfolio content.
+ * Centralized bilingual (ID and EN) portfolio dictionary grounded in real user assets.
+ * Design commentary and process descriptions intentionally remain Lorem Ipsum per user request.
  */
 
 const LOREM_SENTENCE =
@@ -12,248 +12,497 @@ const LOREM_PARAGRAPH =
 const LOREM_SHORT =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio praesent libero.';
 
-function createWorkItem(spec) {
-  const { num, slug, categoryId, year, variant, ratio, keywordsId, keywordsEn } = spec;
-  const padded = String(num).padStart(2, '0');
+function createArtworkWork(spec) {
+  const {
+    slug,
+    categoryId,
+    variant = 0,
+    yearId = '[Tahun]',
+    yearEn = '[Year]',
+    roleId,
+    roleEn,
+    titleId,
+    titleEn,
+    thumbSrc,
+    thumbWidth,
+    thumbHeight,
+    keywordsId,
+    keywordsEn,
+    frames
+  } = spec;
+
   return {
     slug,
     categoryId,
     variant,
     externalUrl: null,
-    thumbLabel: `PLACEHOLDER ${padded}`,
-    ratio,
+    thumbSrc,
+    thumbWidth,
+    thumbHeight,
+    thumbLabel: titleId,
     locales: {
       id: {
-        title: `Lorem Ipsum Karya ${padded}`,
-        year: `[Tahun ${year}]`,
-        roleLabel: `[Peran Placeholder ${padded}]`,
+        title: titleId,
+        year: yearId,
+        roleLabel: roleId,
         status: '[Status Placeholder]',
         aboutHeading: 'Tentang karya ini',
         overview: `${LOREM_PARAGRAPH}`,
-        brief: `Lorem ipsum kebutuhan proyek ${padded}: ${LOREM_SENTENCE}`,
-        research: `Lorem ipsum proses riset dan eksplorasi visual ${padded}: ${LOREM_PARAGRAPH}`,
+        brief: `Lorem ipsum kebutuhan proyek (${titleId}): ${LOREM_SENTENCE}`,
+        research: `Lorem ipsum proses eksplorasi desain (${titleId}): ${LOREM_PARAGRAPH}`,
         keywords: keywordsId
       },
       en: {
-        title: `Lorem Ipsum Project ${padded}`,
-        year: `[Year ${year}]`,
-        roleLabel: `[Placeholder Role ${padded}]`,
+        title: titleEn,
+        year: yearEn,
+        roleLabel: roleEn,
         status: '[Placeholder Status]',
         aboutHeading: 'About this work',
         overview: `${LOREM_PARAGRAPH}`,
-        brief: `Lorem ipsum project brief ${padded}: ${LOREM_SENTENCE}`,
-        research: `Lorem ipsum research and visual exploration ${padded}: ${LOREM_PARAGRAPH}`,
+        brief: `Lorem ipsum project brief (${titleEn}): ${LOREM_SENTENCE}`,
+        research: `Lorem ipsum design exploration (${titleEn}): ${LOREM_PARAGRAPH}`,
         keywords: keywordsEn
       }
     },
-    gallery: [
-      {
-        id: `${slug}-frame-01`,
-        label: `PLACEHOLDER ${padded}.1`,
-        ratioWidth: 1200,
-        ratioHeight: 800,
-        variant: variant,
-        motion: false,
-        caption: {
-          id: `Bingkai galeri placeholder ${padded}.1 (${LOREM_SHORT})`,
-          en: `Placeholder gallery frame ${padded}.1 (${LOREM_SHORT})`
-        }
-      },
-      {
-        id: `${slug}-frame-02`,
-        label: `PLACEHOLDER ${padded}.2`,
-        ratioWidth: 900,
-        ratioHeight: 720,
-        variant: variant + 1,
-        motion: false,
-        caption: {
-          id: `Bingkai galeri placeholder ${padded}.2`,
-          en: `Placeholder gallery frame ${padded}.2`
-        }
-      },
-      {
-        id: `${slug}-frame-03`,
-        label: `MOTION PLACEHOLDER ${padded}.3`,
-        ratioWidth: 900,
-        ratioHeight: 720,
-        variant: variant + 2,
-        motion: true,
-        caption: {
-          id: `Pratinjau gerak placeholder ${padded}.3`,
-          en: `Placeholder motion preview ${padded}.3`
-        }
-      },
-      {
-        id: `${slug}-frame-04`,
-        label: `PLACEHOLDER ${padded}.4`,
-        ratioWidth: 1200,
-        ratioHeight: 800,
-        variant: variant + 3,
-        motion: false,
-        caption: {
-          id: `Bingkai galeri placeholder ${padded}.4`,
-          en: `Placeholder gallery frame ${padded}.4`
-        }
+    gallery: frames.map((frame, index) => ({
+      id: `${slug}-frame-${String(index + 1).padStart(2, '0')}`,
+      src: frame.src,
+      label: frame.label || `${titleId} ${String(index + 1).padStart(2, '0')}`,
+      ratioWidth: frame.width,
+      ratioHeight: frame.height,
+      variant: (variant + index) % 6,
+      motion: false,
+      wide: Boolean(frame.wide) || frame.width / frame.height >= 2,
+      caption: {
+        id: `${frame.label || titleId}: ${LOREM_SHORT}`,
+        en: `${frame.label || titleEn}: ${LOREM_SHORT}`
       }
-    ]
+    }))
   };
 }
 
 const CATEGORIES = [
   {
-    id: 'kategori-01',
-    slugs: { id: 'kategori-01', en: 'category-01' },
-    label: { id: 'peran placeholder 01', en: 'placeholder role 01' },
-    shortLabel: { id: 'Kategori 01', en: 'Category 01' },
-    subtitle: { id: 'Lorem ipsum identitas & sistem visual', en: 'Lorem ipsum identity & visual systems' },
-    yearRange: '2024-2026'
+    id: 'desain-3d',
+    slugs: { id: 'desain-3d', en: '3d-design' },
+    label: { id: 'desain 3d', en: '3d design' },
+    shortLabel: { id: 'Desain 3D', en: '3D Design' },
+    subtitle: {
+      id: 'Lorem ipsum visualisasi ruang & pemodelan 3D',
+      en: 'Lorem ipsum spatial visualization & 3D modeling'
+    },
+    yearRange: 'Arsip'
   },
   {
-    id: 'kategori-02',
-    slugs: { id: 'kategori-02', en: 'category-02' },
-    label: { id: 'peran placeholder 02', en: 'placeholder role 02' },
-    shortLabel: { id: 'Kategori 02', en: 'Category 02' },
-    subtitle: { id: 'Lorem ipsum publikasi & tata letak', en: 'Lorem ipsum publications & layout' },
-    yearRange: '2023-2026'
+    id: 'desain-cover-buku',
+    slugs: { id: 'desain-cover-buku', en: 'book-cover-design' },
+    label: { id: 'desain cover buku', en: 'book cover design' },
+    shortLabel: { id: 'Desain Cover Buku', en: 'Book Cover Design' },
+    subtitle: {
+      id: 'Lorem ipsum tata letak editorial & sampul cetak',
+      en: 'Lorem ipsum editorial layout & print covers'
+    },
+    yearRange: 'Arsip'
   },
   {
-    id: 'kategori-03',
-    slugs: { id: 'kategori-03', en: 'category-03' },
-    label: { id: 'peran placeholder 03', en: 'placeholder role 03' },
-    shortLabel: { id: 'Kategori 03', en: 'Category 03' },
-    subtitle: { id: 'Lorem ipsum visual utama & kampanye', en: 'Lorem ipsum key visuals & campaigns' },
-    yearRange: '2023-2025'
+    id: 'desain-logo',
+    slugs: { id: 'desain-logo', en: 'logo-design' },
+    label: { id: 'desain logo', en: 'logo design' },
+    shortLabel: { id: 'Desain Logo', en: 'Logo Design' },
+    subtitle: {
+      id: 'Lorem ipsum identitas visual & logo PPKO 2025',
+      en: 'Lorem ipsum visual identity & PPKO 2025 logos'
+    },
+    yearRange: '2025'
   },
   {
-    id: 'kategori-04',
-    slugs: { id: 'kategori-04', en: 'category-04' },
-    label: { id: 'peran placeholder 04', en: 'placeholder role 04' },
-    shortLabel: { id: 'Kategori 04', en: 'Category 04' },
-    subtitle: { id: 'Lorem ipsum konten & eksperimen', en: 'Lorem ipsum content & experiments' },
-    yearRange: '2022-2026'
+    id: 'desain-sosial-media',
+    slugs: { id: 'desain-sosial-media', en: 'social-media-design' },
+    label: { id: 'desain sosial media', en: 'social media design' },
+    shortLabel: { id: 'Desain Sosial Media', en: 'Social Media Design' },
+    subtitle: {
+      id: 'Lorem ipsum konten feed, reels & kampanye visual',
+      en: 'Lorem ipsum social feed, reels & visual campaigns'
+    },
+    yearRange: '2025'
   }
 ];
 
 const WORKS = [
-  createWorkItem({
-    num: 1,
-    slug: 'karya-01',
-    categoryId: 'kategori-01',
-    year: '2026',
+  // 1. Desain 3D (4 karya)
+  createArtworkWork({
+    slug: 'booth-design-tumb',
+    categoryId: 'desain-3d',
     variant: 0,
-    ratio: '5/4',
-    keywordsId: ['Placeholder A', 'Lorem Ipsum', 'Grid Swiss'],
-    keywordsEn: ['Placeholder A', 'Lorem Ipsum', 'Swiss Grid']
+    roleId: 'Desain 3D',
+    roleEn: '3D Design',
+    titleId: 'Booth Design Tumb',
+    titleEn: 'Booth Design Tumb',
+    thumbSrc: 'asset/desain-3d/Booth Design Tumb/Render1.png',
+    thumbWidth: 1920,
+    thumbHeight: 1080,
+    keywordsId: ['Desain 3D', 'Booth Pameran', 'Render'],
+    keywordsEn: ['3D Design', 'Exhibition Booth', 'Render'],
+    frames: [
+      { src: 'asset/desain-3d/Booth Design Tumb/Render1.png', width: 1920, height: 1080, label: 'Render Utama (Render1)' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR1.png', width: 1920, height: 1080, label: 'Sudut Visual FR1' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR2.png', width: 1920, height: 1080, label: 'Sudut Visual FR2' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR3.png', width: 1920, height: 1080, label: 'Sudut Visual FR3' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR4.png', width: 1920, height: 1080, label: 'Sudut Visual FR4' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR5.png', width: 1920, height: 1080, label: 'Sudut Visual FR5' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR6.png', width: 1920, height: 1080, label: 'Sudut Visual FR6' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR7.png', width: 1920, height: 1080, label: 'Sudut Visual FR7' },
+      { src: 'asset/desain-3d/Booth Design Tumb/FR8.png', width: 1920, height: 1080, label: 'Sudut Visual FR8' }
+    ]
   }),
-  createWorkItem({
-    num: 2,
-    slug: 'karya-02',
-    categoryId: 'kategori-01',
-    year: '2026',
+  createArtworkWork({
+    slug: 'meja-belajar',
+    categoryId: 'desain-3d',
     variant: 1,
-    ratio: '4/5',
-    keywordsId: ['Placeholder B', 'Tipografi', 'Identitas'],
-    keywordsEn: ['Placeholder B', 'Typography', 'Identity']
+    roleId: 'Desain 3D',
+    roleEn: '3D Design',
+    titleId: 'Meja Belajar',
+    titleEn: 'Study Desk (Meja Belajar)',
+    thumbSrc: 'asset/desain-3d/Meja Belajar/1.png',
+    thumbWidth: 1920,
+    thumbHeight: 1080,
+    keywordsId: ['Desain 3D', 'Furnitur', 'Interior'],
+    keywordsEn: ['3D Design', 'Furniture', 'Interior'],
+    frames: [
+      { src: 'asset/desain-3d/Meja Belajar/1.png', width: 1920, height: 1080, label: 'Tampilan 01' },
+      { src: 'asset/desain-3d/Meja Belajar/2.png', width: 1920, height: 1080, label: 'Tampilan 02' },
+      { src: 'asset/desain-3d/Meja Belajar/3.png', width: 1920, height: 1080, label: 'Tampilan 03' }
+    ]
   }),
-  createWorkItem({
-    num: 3,
-    slug: 'karya-03',
-    categoryId: 'kategori-01',
-    year: '2025',
+  createArtworkWork({
+    slug: 'ruang-tamu',
+    categoryId: 'desain-3d',
     variant: 2,
-    ratio: '5/4',
-    keywordsId: ['Placeholder C', 'Monokrom', 'Sistem'],
-    keywordsEn: ['Placeholder C', 'Monochrome', 'System']
+    roleId: 'Desain 3D',
+    roleEn: '3D Design',
+    titleId: 'Ruang Tamu',
+    titleEn: 'Living Room (Ruang Tamu)',
+    thumbSrc: 'asset/desain-3d/Ruang Tamu/1.png',
+    thumbWidth: 1920,
+    thumbHeight: 1080,
+    keywordsId: ['Desain 3D', 'Interior', 'Visualisasi'],
+    keywordsEn: ['3D Design', 'Interior', 'Visualization'],
+    frames: [
+      { src: 'asset/desain-3d/Ruang Tamu/1.png', width: 1920, height: 1080, label: 'Tampilan 01' },
+      { src: 'asset/desain-3d/Ruang Tamu/2.png', width: 1920, height: 1080, label: 'Tampilan 02' }
+    ]
   }),
-  createWorkItem({
-    num: 4,
-    slug: 'karya-04',
-    categoryId: 'kategori-02',
-    year: '2026',
+  createArtworkWork({
+    slug: 'rumah-3d',
+    categoryId: 'desain-3d',
     variant: 3,
-    ratio: '4/5',
-    keywordsId: ['Editorial', 'Tata Letak', 'Lorem Ipsum'],
-    keywordsEn: ['Editorial', 'Layout', 'Lorem Ipsum']
+    roleId: 'Desain 3D',
+    roleEn: '3D Design',
+    titleId: 'Rumah',
+    titleEn: 'House Model (Rumah)',
+    thumbSrc: 'asset/desain-3d/Rumah/Rumah1.png',
+    thumbWidth: 1920,
+    thumbHeight: 1080,
+    keywordsId: ['Desain 3D', 'Arsitektur', 'Eksterior'],
+    keywordsEn: ['3D Design', 'Architecture', 'Exterior'],
+    frames: [
+      { src: 'asset/desain-3d/Rumah/Rumah1.png', width: 1920, height: 1080, label: 'Rumah 01' },
+      { src: 'asset/desain-3d/Rumah/Rumah2.png', width: 1920, height: 1080, label: 'Rumah 02' }
+    ]
   }),
-  createWorkItem({
-    num: 5,
-    slug: 'karya-05',
-    categoryId: 'kategori-02',
-    year: '2025',
+
+  // 2. Desain Cover Buku (2 karya)
+  createArtworkWork({
+    slug: 'cover-laporan-praktikum',
+    categoryId: 'desain-cover-buku',
     variant: 4,
-    ratio: '5/4',
-    keywordsId: ['Publikasi', 'Hierarki', 'Cetak'],
-    keywordsEn: ['Publication', 'Hierarchy', 'Print']
+    roleId: 'Desain Cover Buku',
+    roleEn: 'Book Cover Design',
+    titleId: 'Cover Laporan Praktikum',
+    titleEn: 'Practicum Report Cover',
+    thumbSrc: 'asset/desain-cover-buku/Cover Laporan Praktikum.png',
+    thumbWidth: 595,
+    thumbHeight: 842,
+    keywordsId: ['Cover Buku', 'Editorial', 'Laporan'],
+    keywordsEn: ['Book Cover', 'Editorial', 'Report'],
+    frames: [
+      {
+        src: 'asset/desain-cover-buku/Cover Laporan Praktikum.png',
+        width: 595,
+        height: 842,
+        label: 'Cover Laporan Praktikum'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 6,
-    slug: 'karya-06',
-    categoryId: 'kategori-02',
-    year: '2025',
+  createArtworkWork({
+    slug: 'cover-majalah-depan',
+    categoryId: 'desain-cover-buku',
     variant: 5,
-    ratio: '1/1',
-    keywordsId: ['Laporan', 'Komposisi', 'Placeholder'],
-    keywordsEn: ['Report', 'Composition', 'Placeholder']
+    roleId: 'Desain Cover Buku',
+    roleEn: 'Book Cover Design',
+    titleId: 'Cover Majalah Depan',
+    titleEn: 'Magazine Front Cover',
+    thumbSrc: 'asset/desain-cover-buku/Cover Majalah Depan.png',
+    thumbWidth: 595,
+    thumbHeight: 791,
+    keywordsId: ['Cover Majalah', 'Publikasi', 'Tipografi'],
+    keywordsEn: ['Magazine Cover', 'Publication', 'Typography'],
+    frames: [
+      {
+        src: 'asset/desain-cover-buku/Cover Majalah Depan.png',
+        width: 595,
+        height: 791,
+        label: 'Cover Majalah Depan'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 7,
-    slug: 'karya-07',
-    categoryId: 'kategori-03',
-    year: '2026',
+
+  // 3. Desain Logo (4 karya - Logo Program Studi Event PPKO 2025)
+  createArtworkWork({
+    slug: 'logo-desain-grafis-ppko-2025',
+    categoryId: 'desain-logo',
     variant: 0,
-    ratio: '5/4',
-    keywordsId: ['Visual Utama', 'Kampanye', 'Lorem Ipsum'],
-    keywordsEn: ['Key Visual', 'Campaign', 'Lorem Ipsum']
+    yearId: '2025',
+    yearEn: '2025',
+    roleId: 'Desain Logo',
+    roleEn: 'Logo Design',
+    titleId: 'Logo Desain Grafis (PPKO 2025)',
+    titleEn: 'Graphic Design Logo (PPKO 2025)',
+    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
+    thumbWidth: 12726,
+    thumbHeight: 12727,
+    keywordsId: ['Desain Logo', 'PPKO 2025', 'Desain Grafis'],
+    keywordsEn: ['Logo Design', 'PPKO 2025', 'Graphic Design'],
+    frames: [
+      {
+        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
+        width: 12726,
+        height: 12727,
+        label: 'Logo Desain Grafis - Event PPKO 2025'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 8,
-    slug: 'karya-08',
-    categoryId: 'kategori-03',
-    year: '2025',
+  createArtworkWork({
+    slug: 'logo-penerbitan-ppko-2025',
+    categoryId: 'desain-logo',
     variant: 1,
-    ratio: '4/5',
-    keywordsId: ['Poster', 'Arahan Seni', 'Placeholder'],
-    keywordsEn: ['Poster', 'Art Direction', 'Placeholder']
+    yearId: '2025',
+    yearEn: '2025',
+    roleId: 'Desain Logo',
+    roleEn: 'Logo Design',
+    titleId: 'Logo Penerbitan (PPKO 2025)',
+    titleEn: 'Publishing Logo (PPKO 2025)',
+    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Penerbitan.png',
+    thumbWidth: 12727,
+    thumbHeight: 12727,
+    keywordsId: ['Desain Logo', 'PPKO 2025', 'Penerbitan'],
+    keywordsEn: ['Logo Design', 'PPKO 2025', 'Publishing'],
+    frames: [
+      {
+        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Penerbitan.png',
+        width: 12727,
+        height: 12727,
+        label: 'Logo Penerbitan - Event PPKO 2025'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 9,
-    slug: 'karya-09',
-    categoryId: 'kategori-03',
-    year: '2024',
+  createArtworkWork({
+    slug: 'logo-tick-ppko-2025',
+    categoryId: 'desain-logo',
     variant: 2,
-    ratio: '5/4',
-    keywordsId: ['Pameran', 'Geometri', 'Struktur'],
-    keywordsEn: ['Exhibition', 'Geometry', 'Structure']
+    yearId: '2025',
+    yearEn: '2025',
+    roleId: 'Desain Logo',
+    roleEn: 'Logo Design',
+    titleId: 'Logo Teknik Industri Cetak Kemasan',
+    titleEn: 'Packaging Printing Engineering Logo',
+    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknik Industri Cetak Kemasan.png',
+    thumbWidth: 12726,
+    thumbHeight: 12726,
+    keywordsId: ['Desain Logo', 'PPKO 2025', 'Cetak Kemasan'],
+    keywordsEn: ['Logo Design', 'PPKO 2025', 'Packaging Printing'],
+    frames: [
+      {
+        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknik Industri Cetak Kemasan.png',
+        width: 12726,
+        height: 12726,
+        label: 'Logo Teknik Industri Cetak Kemasan - Event PPKO 2025'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 10,
-    slug: 'karya-10',
-    categoryId: 'kategori-04',
-    year: '2026',
+  createArtworkWork({
+    slug: 'logo-trcg3d-ppko-2025',
+    categoryId: 'desain-logo',
     variant: 3,
-    ratio: '4/5',
-    keywordsId: ['Eksperimen', 'Interaktif', 'Lorem Ipsum'],
-    keywordsEn: ['Experiment', 'Interactive', 'Lorem Ipsum']
+    yearId: '2025',
+    yearEn: '2025',
+    roleId: 'Desain Logo',
+    roleEn: 'Logo Design',
+    titleId: 'Logo TRCG 3 Dimensi (PPKO 2025)',
+    titleEn: '3D Printing & Graphics Tech Logo',
+    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknologi Rekayasa Cetak dan Grafis 3 Dimensi.png',
+    thumbWidth: 12727,
+    thumbHeight: 12726,
+    keywordsId: ['Desain Logo', 'PPKO 2025', 'Grafis 3 Dimensi'],
+    keywordsEn: ['Logo Design', 'PPKO 2025', '3D Graphics Tech'],
+    frames: [
+      {
+        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknologi Rekayasa Cetak dan Grafis 3 Dimensi.png',
+        width: 12727,
+        height: 12726,
+        label: 'Logo Teknologi Rekayasa Cetak dan Grafis 3 Dimensi - Event PPKO 2025'
+      }
+    ]
   }),
-  createWorkItem({
-    num: 11,
-    slug: 'karya-11',
-    categoryId: 'kategori-04',
-    year: '2025',
+
+  // 4. Desain Sosial Media (5 karya; 3 thumbnail ringan diletakkan di awal untuk laci beranda)
+  createArtworkWork({
+    slug: 'poros-apresiasi-2025',
+    categoryId: 'desain-sosial-media',
     variant: 4,
-    ratio: '5/4',
-    keywordsId: ['Gerak', 'Konten', 'Placeholder'],
-    keywordsEn: ['Motion', 'Content', 'Placeholder']
+    yearId: '2025',
+    yearEn: '2025',
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'Poros Apresiasi 2025',
+    titleEn: 'Poros Apresiasi 2025',
+    thumbSrc: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah.png',
+    thumbWidth: 1080,
+    thumbHeight: 1350,
+    keywordsId: ['Sosial Media', 'Poros FM', 'Apresiasi 2025'],
+    keywordsEn: ['Social Media', 'Poros FM', 'Appreciation 2025'],
+    frames: [
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah.png', width: 1080, height: 1350, label: 'Slide 01' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah2.png', width: 1080, height: 1350, label: 'Slide 02' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah3.png', width: 1080, height: 1350, label: 'Slide 03' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah4.png', width: 1080, height: 1350, label: 'Slide 04' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah5.png', width: 1080, height: 1350, label: 'Slide 05' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah6.png', width: 1080, height: 1350, label: 'Slide 06' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah7.png', width: 1080, height: 1350, label: 'Slide 07' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/Poros Apresiasi 2025/Merah8.png', width: 1080, height: 1350, label: 'Slide 08' }
+    ]
   }),
-  createWorkItem({
-    num: 12,
-    slug: 'karya-12',
-    categoryId: 'kategori-04',
-    year: '2024',
+  createArtworkWork({
+    slug: 'porosfm-in-numbers',
+    categoryId: 'desain-sosial-media',
     variant: 5,
-    ratio: '1/1',
-    keywordsId: ['Arsip', 'Konsep', 'Portofolio'],
-    keywordsEn: ['Archive', 'Concept', 'Portfolio']
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'Poros FM: In Numbers',
+    titleEn: 'Poros FM: In Numbers',
+    thumbSrc: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/1.png',
+    thumbWidth: 1080,
+    thumbHeight: 1350,
+    keywordsId: ['Sosial Media', 'Poros FM', 'In Numbers'],
+    keywordsEn: ['Social Media', 'Poros FM', 'In Numbers'],
+    frames: [
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/1.png', width: 1080, height: 1350, label: 'In Numbers 01' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/2.png', width: 1080, height: 1350, label: 'In Numbers 02' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/3.png', width: 1080, height: 1350, label: 'In Numbers 03' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/in numbers (1).png', width: 1080, height: 1350, label: 'Variasi 01' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/in numbers (2).png', width: 1080, height: 1350, label: 'Variasi 02' },
+      { src: 'asset/desain-sosial-media/instagram-porosfm/InNumbers/in numbers (3).png', width: 1080, height: 1350, label: 'Variasi 03' }
+    ]
+  }),
+  createArtworkWork({
+    slug: 'teknologicetak-recap',
+    categoryId: 'desain-sosial-media',
+    variant: 0,
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'teknologicetak.id: Recap',
+    titleEn: 'teknologicetak.id: Recap',
+    thumbSrc: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (1).png',
+    thumbWidth: 1080,
+    thumbHeight: 1350,
+    keywordsId: ['Sosial Media', 'teknologicetak.id', 'Carousel'],
+    keywordsEn: ['Social Media', 'teknologicetak.id', 'Carousel'],
+    frames: [
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (1).png', width: 1080, height: 1350, label: 'Recap 01' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (2).png', width: 1080, height: 1350, label: 'Recap 02' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (3).png', width: 1080, height: 1350, label: 'Recap 03' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (4).png', width: 1080, height: 1350, label: 'Recap 04' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (5).png', width: 1080, height: 1350, label: 'Recap 05' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (6).png', width: 1080, height: 1350, label: 'Recap 06' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (7).png', width: 1080, height: 1350, label: 'Recap 07' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (8).png', width: 1080, height: 1350, label: 'Recap 08' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap/Recap (9).png', width: 1080, height: 1350, label: 'Recap 09' }
+    ]
+  }),
+  createArtworkWork({
+    slug: 'teknologicetak-visi-misi',
+    categoryId: 'desain-sosial-media',
+    variant: 1,
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'teknologicetak.id: Visi & Misi',
+    titleEn: 'teknologicetak.id: Vision & Mission',
+    thumbSrc: 'asset/desain-sosial-media/instagram-teknologicetak.id/Visi, Misi dan Keunggulan/Visi Keilmuan dan Keunggulan - 1.jpg',
+    thumbWidth: 2160,
+    thumbHeight: 2700,
+    keywordsId: ['Sosial Media', 'teknologicetak.id', 'Visi Misi'],
+    keywordsEn: ['Social Media', 'teknologicetak.id', 'Vision Mission'],
+    frames: [
+      {
+        src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Visi, Misi dan Keunggulan/Visi Keilmuan dan Keunggulan - 1.jpg',
+        width: 2160,
+        height: 2700,
+        label: 'Visi Keilmuan & Keunggulan 01'
+      },
+      {
+        src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Visi, Misi dan Keunggulan/Visi Keilmuan dan Keunggulan - 2.jpg',
+        width: 2160,
+        height: 2700,
+        label: 'Visi Keilmuan & Keunggulan 02'
+      },
+      {
+        src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Visi, Misi dan Keunggulan/Visi, Misi dan Keunggulan - 1.png',
+        width: 2160,
+        height: 2700,
+        label: 'Visi, Misi & Keunggulan 01'
+      },
+      {
+        src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Visi, Misi dan Keunggulan/Visi, Misi dan Keunggulan - 2.png',
+        width: 2160,
+        height: 2700,
+        label: 'Visi, Misi & Keunggulan 02'
+      }
+    ]
+  }),
+  createArtworkWork({
+    slug: 'porosfm-feed-reels',
+    categoryId: 'desain-sosial-media',
+    variant: 2,
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'Poros FM: Grid Feed & Cover Reels',
+    titleEn: 'Poros FM: Feed Grid & Reels Covers',
+    thumbSrc: 'asset/desain-sosial-media/instagram-porosfm/Cover Reels - Porsi.png',
+    thumbWidth: 1080,
+    thumbHeight: 1920,
+    keywordsId: ['Sosial Media', 'Poros FM', 'Feed & Reels'],
+    keywordsEn: ['Social Media', 'Poros FM', 'Feed & Reels'],
+    frames: [
+      {
+        src: 'asset/desain-sosial-media/instagram-porosfm/Grid Feed.png',
+        width: 6220,
+        height: 2700,
+        label: 'Grid Feed Instagram Poros FM',
+        wide: true
+      },
+      {
+        src: 'asset/desain-sosial-media/instagram-porosfm/Cover Reels - Kita Anak IT! (1).png',
+        width: 1620,
+        height: 2880,
+        label: 'Cover Reels - Kita Anak IT!'
+      },
+      {
+        src: 'asset/desain-sosial-media/instagram-porosfm/Cover Reels - Porsi.png',
+        width: 1080,
+        height: 1920,
+        label: 'Cover Reels - Porsi'
+      }
+    ]
   })
 ];
 
@@ -276,7 +525,8 @@ export const PORTFOLIO_DATA = {
   works: WORKS,
   ui: {
     id: {
-      siteTitle: '[Nama Anda], Portofolio Editorial (Placeholder)',
+      siteTitle: '[Nama Anda], Portofolio Desain Editorial',
+      footerNote: 'Portofolio Desain Editorial',
       skipToContent: 'Lewati ke konten utama',
       nav: {
         menuOpen: 'Menu',
@@ -302,7 +552,7 @@ export const PORTFOLIO_DATA = {
       homeIndex: {
         introRight: 'Halo, saya [Nama Anda]. [Profesi utama placeholder].',
         openCategory: 'Buka kategori',
-        footnote: 'arahkan kursor ke baris peran untuk melihat karya, klik untuk membuka kategori'
+        footnote: 'arahkan kursor ke baris kategori untuk melihat karya, klik untuk membuka kategori'
       },
       work: {
         heading: 'Semua karya',
@@ -313,7 +563,7 @@ export const PORTFOLIO_DATA = {
         emptyTitle: 'Belum ada karya di kategori ini',
         emptyBody: 'Kategori ini masih kosong. Tambahkan entri di data/portfolio.js atau tampilkan semua karya.',
         resetFilter: 'Tampilkan semua karya',
-        itemsWord: 'karya placeholder'
+        itemsWord: 'karya'
       },
       caseStudy: {
         metaCategory: 'Kategori',
@@ -331,7 +581,7 @@ export const PORTFOLIO_DATA = {
       },
       error: {
         title: 'Halaman atau studi kasus tidak ditemukan',
-        body: 'Tautan yang dibuka belum tersedia di data portofolio placeholder saat ini.',
+        body: 'Tautan yang dibuka belum tersedia di data portofolio saat ini.',
         backToWork: 'Kembali ke Semua Karya',
         backToHome: 'Kembali ke Beranda'
       },
@@ -343,7 +593,8 @@ export const PORTFOLIO_DATA = {
       }
     },
     en: {
-      siteTitle: '[Your Name], Editorial Portfolio (Placeholder)',
+      siteTitle: '[Your Name], Editorial Design Portfolio',
+      footerNote: 'Editorial Design Portfolio',
       skipToContent: 'Skip to main content',
       nav: {
         menuOpen: 'Menu',
@@ -369,7 +620,7 @@ export const PORTFOLIO_DATA = {
       homeIndex: {
         introRight: 'Hello, I am [Your Name]. [Primary role placeholder].',
         openCategory: 'Open category',
-        footnote: 'hover a role row to slide out previews, click to open category'
+        footnote: 'hover a category row to slide out previews, click to open category'
       },
       work: {
         heading: 'All work',
@@ -380,7 +631,7 @@ export const PORTFOLIO_DATA = {
         emptyTitle: 'No works in this category yet',
         emptyBody: 'This category currently has no items. Add entries in data/portfolio.js or show all works.',
         resetFilter: 'Show all works',
-        itemsWord: 'placeholder works'
+        itemsWord: 'works'
       },
       caseStudy: {
         metaCategory: 'Category',
@@ -398,7 +649,7 @@ export const PORTFOLIO_DATA = {
       },
       error: {
         title: 'Page or case study not found',
-        body: 'The requested hash route is not registered in the current placeholder portfolio data.',
+        body: 'The requested hash route is not registered in the current portfolio data.',
         backToWork: 'Back to All Work',
         backToHome: 'Back to Home'
       },
@@ -414,23 +665,29 @@ export const PORTFOLIO_DATA = {
     id: {
       heading: 'Mari bekerja sama',
       lead: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. ${LOREM_SENTENCE}`,
-      email: 'email@placeholder.example',
+      email: 'masham.alfarizi@gmail.com',
       copyEmail: 'Salin alamat email',
       copiedEmail: 'Email disalin ke papan klip',
       socialLinks: [
-        { id: 'instagram', label: 'Instagram @[username]' },
-        { id: 'behance', label: 'Behance / [username]' }
+        {
+          id: 'instagram',
+          label: 'Instagram @masham.alfrz',
+          url: 'https://www.instagram.com/masham.alfrz/'
+        }
       ]
     },
     en: {
       heading: "Let's work together",
       lead: `Lorem ipsum dolor sit amet, consectetur adipiscing elit. ${LOREM_SENTENCE}`,
-      email: 'email@placeholder.example',
+      email: 'masham.alfarizi@gmail.com',
       copyEmail: 'Copy email address',
       copiedEmail: 'Email copied to clipboard',
       socialLinks: [
-        { id: 'instagram', label: 'Instagram @[username]' },
-        { id: 'behance', label: 'Behance / [username]' }
+        {
+          id: 'instagram',
+          label: 'Instagram @masham.alfrz',
+          url: 'https://www.instagram.com/masham.alfrz/'
+        }
       ]
     }
   },

@@ -22,6 +22,18 @@ function getCategoryById(categoryId, data) {
   return data.categories.find((cat) => cat.id === categoryId) || null;
 }
 
+export function encodeAssetSrc(relativePath) {
+  if (!relativePath) return '';
+  return (
+    './' +
+    String(relativePath)
+      .replace(/^\/+/, '')
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+  );
+}
+
 export function renderIndexDrawerMarkup(categoryId, lang, data, options = {}) {
   const activeLang = normalizeLanguage(lang);
   const ui = data.ui[activeLang];
@@ -37,20 +49,25 @@ export function renderIndexDrawerMarkup(categoryId, lang, data, options = {}) {
     .slice(0, 3)
     .map((work, idx) => {
       const loc = work.locales[activeLang];
-      const src = buildPlaceholderDataUri({
-        id: `${work.slug}-drawer`,
-        label: work.thumbLabel,
-        ratioWidth: 360,
-        ratioHeight: 270,
-        variant: work.variant
-      });
+      const thumbWidth = work.thumbWidth || 360;
+      const thumbHeight = work.thumbHeight || 270;
+      const src = work.thumbSrc
+        ? encodeAssetSrc(work.thumbSrc)
+        : buildPlaceholderDataUri({
+            id: `${work.slug}-drawer`,
+            label: work.thumbLabel,
+            ratioWidth: 360,
+            ratioHeight: 270,
+            variant: work.variant
+          });
       const caseHref = buildHash({ view: 'case', slug: work.slug }, activeLang, data);
       const priorityAttr = isFirstRow && idx === 0 ? ' fetchpriority="high"' : '';
+      const loadingAttr = isFirstRow ? '' : ' loading="lazy"';
 
       return `
         <a class="index-drawer-card" href="${escapeHtml(caseHref)}">
           <div class="index-drawer-thumb">
-            <img src="${src}" width="360" height="270" alt="${escapeHtml(loc.title)}"${priorityAttr}>
+            <img src="${escapeHtml(src)}" width="${thumbWidth}" height="${thumbHeight}" alt="${escapeHtml(loc.title)}" decoding="async"${loadingAttr}${priorityAttr}>
           </div>
           <span class="index-drawer-title">${escapeHtml(loc.title)}</span>
         </a>
@@ -105,11 +122,16 @@ export function renderHomeAndContactMarkup(lang, data) {
     .join('');
 
   const socialItems = contact.socialLinks
-    .map(
-      (item) => `<li class="big-link-item">
+    .map((item) => {
+      if (item.url) {
+        return `<li class="big-link-item">
+        <a class="big-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)}</a>
+      </li>`;
+      }
+      return `<li class="big-link-item">
         <button type="button" class="big-link" data-action="open-placeholder-modal" data-slot-name="${escapeHtml(item.label)}">${escapeHtml(item.label)}</button>
-      </li>`
-    )
+      </li>`;
+    })
     .join('');
 
   return `
@@ -157,20 +179,26 @@ export function renderWorkGridMarkup(works, activeCategory, lang, data) {
       const loc = work.locales[activeLang];
       const cat = getCategoryById(work.categoryId, data);
       const num = String(idx + 1).padStart(2, '0');
-      const src = buildPlaceholderDataUri({
-        id: work.slug,
-        label: work.thumbLabel,
-        ratioWidth: 800,
-        ratioHeight: 640,
-        variant: work.variant
-      });
+      const thumbWidth = work.thumbWidth || 800;
+      const thumbHeight = work.thumbHeight || 640;
+      const src = work.thumbSrc
+        ? encodeAssetSrc(work.thumbSrc)
+        : buildPlaceholderDataUri({
+            id: work.slug,
+            label: work.thumbLabel,
+            ratioWidth: 800,
+            ratioHeight: 640,
+            variant: work.variant
+          });
       const href = work.externalUrl || buildHash({ view: 'case', slug: work.slug }, activeLang, data);
+      const priorityAttr = idx === 0 ? ' fetchpriority="high"' : '';
+      const loadingAttr = idx >= 4 ? ' loading="lazy"' : '';
 
       return `
         <article class="wc">
           <a class="wc-card-link" href="${escapeHtml(href)}" draggable="false">
             <div class="wc-media">
-              <img src="${src}" width="800" height="640" alt="${escapeHtml(loc.title)}" draggable="false">
+              <img src="${escapeHtml(src)}" width="${thumbWidth}" height="${thumbHeight}" alt="${escapeHtml(loc.title)}" draggable="false" decoding="async"${loadingAttr}${priorityAttr}>
             </div>
             <div class="wc-body">
               <div class="wc-top">
@@ -246,12 +274,14 @@ export function renderCaseStudyMarkup(work, index, total, lang, data) {
   const keywordsMarkup = loc.keywords.map((kw) => `<li>${escapeHtml(kw)}</li>`).join('');
 
   const galleryMarkup = work.gallery
-    .map((frame) => {
+    .map((frame, frameIdx) => {
       const caption = frame.caption[activeLang] || frame.label;
+      const frameClass = frame.wide ? 'vframe vframe-wide' : 'vframe';
+      const aspectStyle = `style="aspect-ratio: ${frame.ratioWidth} / ${frame.ratioHeight};"`;
       if (frame.motion) {
         return `
-          <figure class="vframe">
-            <div class="vframe-media">
+          <figure class="${frameClass}">
+            <div class="vframe-media" ${aspectStyle}>
               <div class="motion-stage" role="img" aria-label="${escapeHtml(caption)}">
                 <div class="motion-ring"></div>
                 <div class="motion-bar"></div>
@@ -262,17 +292,20 @@ export function renderCaseStudyMarkup(work, index, total, lang, data) {
           </figure>
         `;
       }
-      const src = buildPlaceholderDataUri({
-        id: frame.id,
-        label: frame.label,
-        ratioWidth: frame.ratioWidth,
-        ratioHeight: frame.ratioHeight,
-        variant: frame.variant
-      });
+      const src = frame.src
+        ? encodeAssetSrc(frame.src)
+        : buildPlaceholderDataUri({
+            id: frame.id,
+            label: frame.label,
+            ratioWidth: frame.ratioWidth,
+            ratioHeight: frame.ratioHeight,
+            variant: frame.variant
+          });
+      const loadingAttr = frameIdx === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
       return `
-        <figure class="vframe">
-          <div class="vframe-media">
-            <img src="${src}" width="${frame.ratioWidth}" height="${frame.ratioHeight}" alt="${escapeHtml(caption)}">
+        <figure class="${frameClass}">
+          <div class="vframe-media" ${aspectStyle}>
+            <img src="${escapeHtml(src)}" width="${frame.ratioWidth}" height="${frame.ratioHeight}" alt="${escapeHtml(caption)}" decoding="async"${loadingAttr}>
           </div>
           <figcaption class="vframe-caption">${escapeHtml(caption)}</figcaption>
         </figure>
@@ -333,7 +366,7 @@ export function renderCaseStudyMarkup(work, index, total, lang, data) {
         </div>
       </section>
 
-      <div class="vrow">
+      <div class="vrow${work.gallery.length === 1 ? ' vrow--single' : ''}">
         ${galleryMarkup}
       </div>
 
@@ -575,8 +608,7 @@ function mountPortfolioApp() {
     els.langToggle.setAttribute('aria-label', ui.nav.switchLangLabel);
     els.primaryNav.setAttribute('aria-label', ui.nav.navLabel);
     els.footerOwner.textContent = `${PORTFOLIO_DATA.ownerPlaceholder[state.lang]}, ${PORTFOLIO_DATA.yearLabel}`;
-    els.footerNote.textContent =
-      state.lang === 'en' ? 'Placeholder Editorial Portfolio' : 'Placeholder Portofolio Editorial';
+    els.footerNote.textContent = ui.footerNote;
 
     els.modalTitle.textContent = ui.modal.placeholderTitle;
     els.modalBody.textContent = ui.modal.placeholderBody;

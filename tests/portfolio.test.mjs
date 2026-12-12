@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,8 @@ import {
 } from '../scripts/app.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ASSET_DIR = path.join(ROOT_DIR, 'asset');
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
 
 function collectStrings(value, out = []) {
   if (typeof value === 'string') {
@@ -41,10 +43,27 @@ function collectStrings(value, out = []) {
   return out;
 }
 
-test('Task 1: PORTFOLIO_DATA provides complete bilingual dictionaries, 4 categories, and 12 works', () => {
+function listAllImageAssets(dirPath) {
+  const out = [];
+  for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+    const abs = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...listAllImageAssets(abs));
+    } else if (entry.isFile() && IMAGE_EXT_RE.test(entry.name)) {
+      const rel = path.relative(ROOT_DIR, abs).replaceAll('\\', '/');
+      out.push(rel);
+    }
+  }
+  return out.sort();
+}
+
+test('Task 1: PORTFOLIO_DATA provides bilingual dictionaries, 4 real design categories, 15 works, and user contact details', () => {
   assert.deepEqual(PORTFOLIO_DATA.languages, ['id', 'en']);
-  assert.equal(PORTFOLIO_DATA.categories.length, 4);
-  assert.equal(PORTFOLIO_DATA.works.length, 12);
+  assert.deepEqual(
+    PORTFOLIO_DATA.categories.map((c) => c.id),
+    ['desain-3d', 'desain-cover-buku', 'desain-logo', 'desain-sosial-media']
+  );
+  assert.equal(PORTFOLIO_DATA.works.length, 15);
 
   for (const lang of ['id', 'en']) {
     assert.ok(PORTFOLIO_DATA.ui[lang]?.nav?.allWork);
@@ -57,32 +76,59 @@ test('Task 1: PORTFOLIO_DATA provides complete bilingual dictionaries, 4 categor
     assert.ok(PORTFOLIO_DATA.about[lang]?.principles?.length === 4);
     assert.ok(PORTFOLIO_DATA.about[lang]?.clients?.length === 4);
     assert.ok(PORTFOLIO_DATA.about[lang]?.tools?.length === 6);
-    assert.ok(PORTFOLIO_DATA.contact[lang]?.email);
+
+    const contact = PORTFOLIO_DATA.contact[lang];
+    assert.equal(contact?.email, 'masham.alfarizi@gmail.com');
+    assert.ok(contact?.lead?.includes('Lorem ipsum'));
+    const igLink = contact?.socialLinks?.find((item) => item.id === 'instagram');
+    assert.equal(igLink?.label, 'Instagram @masham.alfrz');
+    assert.equal(igLink?.url, 'https://www.instagram.com/masham.alfrz/');
   }
 
   for (const cat of PORTFOLIO_DATA.categories) {
     assert.ok(cat.subtitle?.id && cat.subtitle?.en);
-    assert.match(cat.yearRange, /^\d{4}-\d{4}$/);
+    assert.ok(cat.yearRange && cat.yearRange.length > 0);
   }
 });
 
-test('Task 1: getCategoryCounts computes exact counts matching 3 works per category', () => {
+test('Task 1: getCategoryCounts computes exact counts matching the uploaded assets per category', () => {
   const counts = getCategoryCounts(PORTFOLIO_DATA.works);
   assert.deepEqual(counts, {
-    'kategori-01': 3,
-    'kategori-02': 3,
-    'kategori-03': 3,
-    'kategori-04': 3
+    'desain-3d': 4,
+    'desain-cover-buku': 2,
+    'desain-logo': 4,
+    'desain-sosial-media': 5
   });
 });
 
-test('Task 1: every work item has bilingual case study payloads with >= 3 gallery frames and 1 motion frame', () => {
+test('Asset Integrity: every work references valid existing image files, excludes archives, and covers all uploaded images', () => {
+  const referenced = new Set();
+
   for (const work of PORTFOLIO_DATA.works) {
-    assert.match(work.slug, /^karya-\d{2}$/);
-    assert.ok(work.categoryId.startsWith('kategori-'));
+    assert.match(work.slug, /^[a-z0-9-]+$/);
     assert.equal(work.externalUrl, null);
-    assert.ok(work.gallery.length >= 3);
-    assert.ok(work.gallery.some((frame) => frame.motion === true));
+    assert.ok(typeof work.thumbSrc === 'string' && work.thumbSrc.startsWith('asset/'));
+    assert.ok(Number.isInteger(work.thumbWidth) && work.thumbWidth > 0);
+    assert.ok(Number.isInteger(work.thumbHeight) && work.thumbHeight > 0);
+    assert.equal(IMAGE_EXT_RE.test(work.thumbSrc), true, `Non-image thumbSrc: ${work.thumbSrc}`);
+
+    const thumbAbs = path.join(ROOT_DIR, work.thumbSrc);
+    assert.equal(existsSync(thumbAbs), true, `Missing thumbSrc file on disk: ${work.thumbSrc}`);
+    referenced.add(work.thumbSrc);
+
+    assert.ok(Array.isArray(work.gallery) && work.gallery.length >= 1);
+    for (const frame of work.gallery) {
+      assert.equal(frame.motion, false);
+      assert.ok(typeof frame.src === 'string' && frame.src.startsWith('asset/'));
+      assert.equal(frame.src.toLowerCase().endsWith('.zip'), false);
+      assert.equal(IMAGE_EXT_RE.test(frame.src), true, `Non-image gallery src: ${frame.src}`);
+      assert.ok(Number.isInteger(frame.ratioWidth) && frame.ratioWidth > 0);
+      assert.ok(Number.isInteger(frame.ratioHeight) && frame.ratioHeight > 0);
+
+      const frameAbs = path.join(ROOT_DIR, frame.src);
+      assert.equal(existsSync(frameAbs), true, `Missing gallery file on disk: ${frame.src}`);
+      referenced.add(frame.src);
+    }
 
     for (const lang of ['id', 'en']) {
       const loc = work.locales[lang];
@@ -91,33 +137,43 @@ test('Task 1: every work item has bilingual case study payloads with >= 3 galler
       assert.ok(loc.roleLabel.length > 0);
       assert.ok(loc.status.length > 0);
       assert.ok(loc.aboutHeading.length > 0);
-      assert.ok(loc.overview.length > 0);
-      assert.ok(loc.brief.length > 0);
-      assert.ok(loc.research.length > 0);
+      assert.ok(loc.overview.includes('Lorem ipsum'));
+      assert.ok(loc.brief.includes('Lorem ipsum'));
+      assert.ok(loc.research.includes('Lorem ipsum'));
       assert.ok(Array.isArray(loc.keywords) && loc.keywords.length >= 2);
     }
   }
+
+  const allImagesOnDisk = listAllImageAssets(ASSET_DIR);
+  assert.equal(allImagesOnDisk.length, 52);
+  for (const rel of allImagesOnDisk) {
+    assert.equal(referenced.has(rel), true, `Uploaded asset image is not displayed in portfolio data: ${rel}`);
+  }
 });
 
-test('Task 1: PORTFOLIO_DATA contains zero em dashes or double-hyphen pauses (R-02)', () => {
+test('Task 1: PORTFOLIO_DATA and HTML/CSS/JS contain zero em dashes or double-hyphen pauses (R-02)', () => {
   const strings = collectStrings(PORTFOLIO_DATA);
   assert.ok(strings.length > 100);
   for (const text of strings) {
     assert.equal(text.includes('\u2014'), false, `Unexpected em dash in: ${text}`);
     assert.equal(text.includes(' -- '), false, `Unexpected double hyphen in: ${text}`);
   }
+  for (const relPath of ['index.html', 'scripts/app.js', 'styles/main.css']) {
+    const content = readFileSync(path.join(ROOT_DIR, relPath), 'utf8');
+    assert.equal(content.includes('\u2014'), false, `Unexpected em dash in ${relPath}`);
+  }
 });
 
-test('Task 1: placeholder SVG generator creates distinct valid monochrome SVGs and data URIs', () => {
+test('Task 1: placeholder SVG generator still supports fallback/about portrait without errors', () => {
   const svgA = buildPlaceholderSvg({
-    id: 'karya-01',
-    label: 'PLACEHOLDER 01',
+    id: 'about-portrait',
+    label: 'FOTO PROFIL 5:4 PLACEHOLDER',
     ratioWidth: 800,
-    ratioHeight: 600,
-    variant: 0
+    ratioHeight: 640,
+    variant: 3
   });
   const svgB = buildPlaceholderSvg({
-    id: 'karya-02',
+    id: 'test-escaped',
     label: 'PLACEHOLDER <02>',
     ratioWidth: 800,
     ratioHeight: 600,
@@ -125,17 +181,16 @@ test('Task 1: placeholder SVG generator creates distinct valid monochrome SVGs a
   });
 
   assert.ok(svgA.startsWith('<svg '));
-  assert.ok(svgA.includes('viewBox="0 0 800 600"'));
-  assert.ok(svgA.includes('PLACEHOLDER 01'));
+  assert.ok(svgA.includes('viewBox="0 0 800 640"'));
   assert.ok(svgB.includes('PLACEHOLDER &lt;02&gt;'));
   assert.notEqual(svgA, svgB);
 
   const uri = buildPlaceholderDataUri({
-    id: 'karya-01',
-    label: 'PLACEHOLDER 01',
+    id: 'about-portrait',
+    label: 'FOTO PROFIL 5:4 PLACEHOLDER',
     ratioWidth: 800,
-    ratioHeight: 600,
-    variant: 0
+    ratioHeight: 640,
+    variant: 3
   });
   assert.ok(uri.startsWith('data:image/svg+xml;charset=utf-8,'));
 });
@@ -148,7 +203,7 @@ test('Task 2: normalizeLanguage defaults unknown codes to id', () => {
   assert.equal(normalizeLanguage(null), 'id');
 });
 
-test('Task 2: parseHashRoute resolves home, contact, about, work, pure category, empty, and error routes', () => {
+test('Task 2: parseHashRoute resolves home, contact, about, work, real category slugs, empty, and error routes', () => {
   assert.equal(parseHashRoute('', 'id', PORTFOLIO_DATA).view, 'home');
   assert.equal(parseHashRoute('#beranda', 'id', PORTFOLIO_DATA).view, 'home');
   assert.equal(parseHashRoute('#home', 'en', PORTFOLIO_DATA).view, 'home');
@@ -162,70 +217,73 @@ test('Task 2: parseHashRoute resolves home, contact, about, work, pure category,
     category: null,
     slug: null,
     workIndex: -1,
-    totalWorks: 12
+    totalWorks: 15
   });
-  assert.deepEqual(parseHashRoute('#all-work/category-02', 'en', PORTFOLIO_DATA), {
+  assert.deepEqual(parseHashRoute('#all-work/book-cover-design', 'en', PORTFOLIO_DATA), {
     view: 'work',
-    category: 'kategori-02',
+    category: 'desain-cover-buku',
     slug: null,
     workIndex: -1,
-    totalWorks: 12
+    totalWorks: 15
   });
   assert.deepEqual(parseHashRoute('#semua-karya/kosong', 'id', PORTFOLIO_DATA), {
     view: 'work',
     category: 'kosong',
     slug: null,
     workIndex: -1,
-    totalWorks: 12
+    totalWorks: 15
   });
-  assert.deepEqual(parseHashRoute('#case-karya-05', 'id', PORTFOLIO_DATA), {
+  assert.deepEqual(parseHashRoute('#case-cover-laporan-praktikum', 'id', PORTFOLIO_DATA), {
     view: 'case',
-    category: 'kategori-02',
-    slug: 'karya-05',
+    category: 'desain-cover-buku',
+    slug: 'cover-laporan-praktikum',
     workIndex: 4,
-    totalWorks: 12
+    totalWorks: 15
   });
   assert.deepEqual(parseHashRoute('#case-tidak-ada', 'id', PORTFOLIO_DATA), {
     view: 'error',
     category: null,
     slug: 'tidak-ada',
     workIndex: -1,
-    totalWorks: 12
+    totalWorks: 15
   });
   assert.deepEqual(parseHashRoute('#halaman-asal', 'id', PORTFOLIO_DATA), {
     view: 'error',
     category: null,
     slug: 'halaman-asal',
     workIndex: -1,
-    totalWorks: 12
+    totalWorks: 15
   });
 });
 
-test('Task 2: translateHash preserves deep routes and category filters across ID and EN', () => {
-  assert.equal(translateHash('#semua-karya/kategori-02', 'en', PORTFOLIO_DATA), '#all-work/category-02');
-  assert.equal(translateHash('#all-work/category-03', 'id', PORTFOLIO_DATA), '#semua-karya/kategori-03');
+test('Task 2: translateHash preserves deep routes and real category filters across ID and EN', () => {
+  assert.equal(translateHash('#semua-karya/desain-3d', 'en', PORTFOLIO_DATA), '#all-work/3d-design');
+  assert.equal(translateHash('#all-work/logo-design', 'id', PORTFOLIO_DATA), '#semua-karya/desain-logo');
+  assert.equal(translateHash('#semua-karya/desain-sosial-media', 'en', PORTFOLIO_DATA), '#all-work/social-media-design');
   assert.equal(translateHash('#semua-karya/kosong', 'en', PORTFOLIO_DATA), '#all-work/empty');
   assert.equal(translateHash('#all-work/empty', 'id', PORTFOLIO_DATA), '#semua-karya/kosong');
   assert.equal(translateHash('#tentang', 'en', PORTFOLIO_DATA), '#about');
   assert.equal(translateHash('#contact', 'id', PORTFOLIO_DATA), '#kontak');
-  assert.equal(translateHash('#case-karya-05', 'en', PORTFOLIO_DATA), '#case-karya-05');
-  assert.equal(buildHash({ view: 'work', category: 'kategori-04' }, 'en', PORTFOLIO_DATA), '#all-work/category-04');
+  assert.equal(translateHash('#case-cover-laporan-praktikum', 'en', PORTFOLIO_DATA), '#case-cover-laporan-praktikum');
+  assert.equal(buildHash({ view: 'work', category: 'desain-sosial-media' }, 'en', PORTFOLIO_DATA), '#all-work/social-media-design');
 });
 
-test('Task 2: filterWorksByCategory filters strictly and getAdjacentCase wraps cleanly', () => {
-  assert.equal(filterWorksByCategory(PORTFOLIO_DATA.works, null).length, 12);
-  const cat2 = filterWorksByCategory(PORTFOLIO_DATA.works, 'kategori-02');
+test('Task 2: filterWorksByCategory filters real categories strictly and getAdjacentCase wraps cleanly', () => {
+  assert.equal(filterWorksByCategory(PORTFOLIO_DATA.works, null).length, 15);
+  const covers = filterWorksByCategory(PORTFOLIO_DATA.works, 'desain-cover-buku');
   assert.deepEqual(
-    cat2.map((w) => w.slug),
-    ['karya-04', 'karya-05', 'karya-06']
+    covers.map((w) => w.slug),
+    ['cover-laporan-praktikum', 'cover-majalah-depan']
   );
   assert.deepEqual(filterWorksByCategory(PORTFOLIO_DATA.works, 'kosong'), []);
 
-  const adj = getAdjacentCase(PORTFOLIO_DATA.works, 'karya-12');
-  assert.equal(adj.current?.slug, 'karya-12');
-  assert.equal(adj.next?.slug, 'karya-01');
-  assert.equal(adj.index, 11);
-  assert.equal(adj.total, 12);
+  const lastWork = PORTFOLIO_DATA.works[14];
+  const firstWork = PORTFOLIO_DATA.works[0];
+  const adj = getAdjacentCase(PORTFOLIO_DATA.works, lastWork.slug);
+  assert.equal(adj.current?.slug, lastWork.slug);
+  assert.equal(adj.next?.slug, firstWork.slug);
+  assert.equal(adj.index, 14);
+  assert.equal(adj.total, 15);
 });
 
 test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and non-blocking scripts', () => {
@@ -245,7 +303,7 @@ test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and
   assert.equal(html.includes('\u2014'), false);
 });
 
-test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indicator, 3 breakpoints, and reduced motion', () => {
+test('Task 3: styles/main.css enforces palette contrast, object-fit contain for artwork, focus indicator, 3 breakpoints, and reduced motion', () => {
   const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
 
   assert.match(css, /--bg:\s*#FFFFFF/i);
@@ -253,6 +311,10 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
   assert.match(css, /--muted:\s*#5C6161/i);
   assert.match(css, /--line:\s*#E3E4E4/i);
   assert.match(css, /--surface-ph:\s*#F3F4F4/i);
+
+  assert.match(css, /\.index-drawer-thumb img\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(css, /\.wc-media img\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(css, /\.vframe-media img\s*\{[^}]*object-fit:\s*contain/);
 
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(css, /cursor:\s*pointer/);
@@ -262,11 +324,9 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
   assert.match(css, /@media\s*\(max-width:\s*600px\)/);
   assert.match(css, /\.contact-block\s*\{[^}]*scroll-margin-top:\s*var\(--nav-h\)/);
 
-  // R-10: backdrop-filter strictly limited to .nav-blur
   const blurMatches = css.match(/backdrop-filter\s*:/g) || [];
   assert.ok(blurMatches.length >= 1 && blurMatches.length <= 2);
 
-  // Run antislop contrast checker against declared text tokens
   const checker = 'C:\\Users\\hamam\\.gemini\\config\\skills\\antislop-human\\contrast-check.py';
   const fgOut = execFileSync('python', [checker, '#040707', '#FFFFFF'], { encoding: 'utf8' });
   const mutedOut = execFileSync('python', [checker, '#5C6161', '#FFFFFF'], { encoding: 'utf8' });
@@ -274,31 +334,46 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
   assert.match(mutedOut, /normal text \(4\.5:1\):\s*PASS/);
 });
 
-test('Task 4: renderWorkGridMarkup supports pure filtering, disables native drag, and handles empty state', () => {
+test('Task 4: renderWorkGridMarkup renders encoded real asset thumbnails, disables drag, and handles empty state', () => {
   const emptyHtml = renderWorkGridMarkup([], 'kosong', 'id', PORTFOLIO_DATA);
   assert.match(emptyHtml, /class="state-panel state-empty"/);
   assert.match(emptyHtml, /Belum ada karya di kategori ini/);
   assert.match(emptyHtml, /data-action="reset-filter"/);
 
-  const filteredHtml = renderWorkGridMarkup(PORTFOLIO_DATA.works.slice(0, 3), 'kategori-01', 'id', PORTFOLIO_DATA);
-  assert.equal((filteredHtml.match(/class="wc"/g) || []).length, 3);
+  const covers = filterWorksByCategory(PORTFOLIO_DATA.works, 'desain-cover-buku');
+  const filteredHtml = renderWorkGridMarkup(covers, 'desain-cover-buku', 'id', PORTFOLIO_DATA);
+  assert.equal((filteredHtml.match(/class="wc"/g) || []).length, 2);
   assert.match(filteredHtml, /class="wc-card-link"[^>]*draggable="false"/);
   assert.match(filteredHtml, /<img[^>]*draggable="false"/);
-  assert.match(filteredHtml, /href="#case-karya-01"/);
-  assert.match(filteredHtml, /href="#case-karya-03"/);
-  assert.equal(filteredHtml.includes('#case-karya-04'), false);
+  assert.match(filteredHtml, /src="\.\/asset\/desain-cover-buku\/Cover%20Laporan%20Praktikum\.png"/);
+  assert.match(filteredHtml, /width="595" height="842"/);
+  assert.match(filteredHtml, /href="#case-cover-laporan-praktikum"/);
+  assert.match(filteredHtml, /href="#case-cover-majalah-depan"/);
 });
 
-test('Task 4: renderCaseStudyMarkup, renderAboutMarkup, and renderErrorMarkup localize properly', () => {
-  const caseHtml = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'id', PORTFOLIO_DATA);
-  assert.match(caseHtml, /<h1 class="page-title">Lorem Ipsum Karya 01<\/h1>/i);
+test('Task 4: renderCaseStudyMarkup renders real images with explicit aspect ratios and localization', () => {
+  const booth = PORTFOLIO_DATA.works[0];
+  const caseHtml = renderCaseStudyMarkup(booth, 0, 15, 'id', PORTFOLIO_DATA);
+  assert.match(caseHtml, /<h1 class="page-title">Booth Design Tumb<\/h1>/i);
   assert.equal((caseHtml.match(/class="meta-cell"/g) || []).length, 4);
   assert.match(caseHtml, /class="kw"/);
-  assert.match(caseHtml, /<button type="button" class="vbtn" data-action="toggle-motion" aria-pressed="true">PAUSE<\/button>/);
-  assert.match(caseHtml, /href="#case-karya-02"/);
+  assert.match(caseHtml, /src="\.\/asset\/desain-3d\/Booth%20Design%20Tumb\/Render1\.png"/);
+  assert.match(caseHtml, /style="aspect-ratio:\s*1920\s*\/\s*1080;"/);
+  assert.match(caseHtml, /fetchpriority="high"/);
+  assert.match(caseHtml, /loading="lazy"/);
+  assert.match(caseHtml, /decoding="async"/);
+  assert.match(caseHtml, /href="#case-meja-belajar"/);
 
-  const caseEn = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'en', PORTFOLIO_DATA);
-  assert.equal(caseEn.includes('Navigasi studi kasus'), false);
+  const feedWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'porosfm-feed-reels');
+  assert.ok(feedWork);
+  const feedHtml = renderCaseStudyMarkup(feedWork, 14, 15, 'id', PORTFOLIO_DATA);
+  assert.match(feedHtml, /class="vframe vframe-wide"/);
+  assert.match(feedHtml, /Cover%20Reels%20-%20Kita%20Anak%20IT!%20\(1\)\.png/);
+
+  const coverWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'cover-laporan-praktikum');
+  const coverEn = renderCaseStudyMarkup(coverWork, 4, 15, 'en', PORTFOLIO_DATA);
+  assert.match(coverEn, /class="vrow vrow--single"/);
+  assert.equal(coverEn.includes('Navigasi studi kasus'), false);
 
   const aboutEn = renderAboutMarkup('en', PORTFOLIO_DATA);
   assert.match(aboutEn, /<h1 class="page-title">About<\/h1>/);
@@ -326,7 +401,7 @@ test('Revision Layout 01: only Layout 01 exists (Layouts 02 and 03 removed clean
   assert.equal(dataFile.includes('homeLayouts'), false);
 });
 
-test('Revision Layout 01: renders 4 clean index rows without Preview/Close buttons and keeps slide-down drawers', () => {
+test('Revision Layout 01: renders 4 category rows with encoded real artwork previews and user Instagram + Email links', () => {
   const homeIdHtml = renderHomeAndContactMarkup('id', PORTFOLIO_DATA);
   assert.match(homeIdHtml, /class="home-layout-01"/);
   assert.equal((homeIdHtml.match(/class="index-row"/g) || []).length, 4);
@@ -335,19 +410,28 @@ test('Revision Layout 01: renders 4 clean index rows without Preview/Close butto
   assert.equal(homeIdHtml.includes('index-preview-btn'), false);
   assert.equal(homeIdHtml.includes('index-drawer-close'), false);
   assert.equal(homeIdHtml.includes('aria-expanded'), false);
-  assert.match(homeIdHtml, /id="drawer-kategori-01"[^>]*aria-hidden="true"/);
+  assert.match(homeIdHtml, /id="drawer-desain-3d"[^>]*aria-hidden="true"/);
   assert.match(homeIdHtml, /id="kontak"/);
 
-  const drawerHtml = renderIndexDrawerMarkup('kategori-01', 'id', PORTFOLIO_DATA);
+  assert.match(
+    homeIdHtml,
+    /<a class="big-link" href="https:\/\/www\.instagram\.com\/masham\.alfrz\/" target="_blank" rel="noopener noreferrer">Instagram @masham\.alfrz<\/a>/
+  );
+  assert.match(homeIdHtml, /<a class="big-link" href="mailto:masham\.alfarizi@gmail\.com">masham\.alfarizi@gmail\.com<\/a>/);
+  assert.equal(homeIdHtml.includes('Behance'), false);
+  assert.equal(homeIdHtml.includes('email@placeholder.example'), false);
+
+  const drawerHtml = renderIndexDrawerMarkup('desain-3d', 'id', PORTFOLIO_DATA, { isFirstRow: true });
   assert.equal((drawerHtml.match(/class="index-drawer-card"/g) || []).length, 3);
   assert.equal(drawerHtml.includes('index-drawer-close'), false);
-  assert.match(drawerHtml, /href="#case-karya-01"/);
-  assert.match(drawerHtml, /href="#case-karya-03"/);
-  assert.match(drawerHtml, /href="#semua-karya\/kategori-01"/);
+  assert.match(drawerHtml, /src="\.\/asset\/desain-3d\/Booth%20Design%20Tumb\/Render1\.png"/);
+  assert.match(drawerHtml, /href="#case-booth-design-tumb"/);
+  assert.match(drawerHtml, /href="#case-ruang-tamu"/);
+  assert.match(drawerHtml, /href="#semua-karya\/desain-3d"/);
 
   const homeEnHtml = renderHomeAndContactMarkup('en', PORTFOLIO_DATA);
   assert.match(homeEnHtml, /id="contact"/);
-  assert.match(homeEnHtml, /placeholder role 01/);
+  assert.match(homeEnHtml, /3d design/);
 });
 
 test('Revision Layout 01: CSS styles accordion grid-template-rows and rightward clip/slide reveal', () => {
@@ -362,7 +446,7 @@ test('Revision Layout 01: CSS styles accordion grid-template-rows and rightward 
   assert.match(js, /addEventListener\('focusout'/);
   assert.match(js, /els\.primaryNav\.addEventListener\('click'/);
   assert.match(js, /window\.addEventListener\('pointerup'/);
-  assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*:\s*'smooth'/);
+  assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*\:\s*'smooth'/);
 });
 
 test('Regression: language toggle uses replaceState and preserveScroll so switching ID/EN never scrolls down', () => {

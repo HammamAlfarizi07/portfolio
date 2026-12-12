@@ -377,13 +377,17 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   aspect-ratio: 4 / 3;
   border-bottom: 1px solid var(--fg);
   background: var(--surface-ph);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
 .index-drawer-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -607,13 +611,17 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   aspect-ratio: 5 / 4;
   border-bottom: 1px solid var(--fg);
   background: var(--surface-ph);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
 .wc-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .wc-body {
@@ -767,31 +775,36 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
 .vrow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   margin-top: 44px;
+  align-items: stretch;
+}
+
+.vrow--single {
+  grid-template-columns: minmax(0, 680px);
 }
 
 .vframe {
   margin: 0;
   border: 1px solid var(--fg);
-  margin-left: -1px;
-  margin-top: -1px;
   background: var(--surface-ph);
   position: relative;
   display: flex;
   flex-direction: column;
 }
 
-.vframe:nth-child(odd) {
-  margin-left: 0;
-}
-
-.vframe:nth-child(-n + 2) {
-  margin-top: 0;
+.vframe-wide {
+  grid-column: 1 / -1;
 }
 
 .vframe-media {
   position: relative;
   aspect-ratio: 5 / 4;
+  max-height: 76vh;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   background: var(--surface-ph);
 }
@@ -799,7 +812,8 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
 .vframe-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  display: block;
 }
 
 .vframe-caption {
@@ -1258,6 +1272,7 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   .grid5,
   .case-meta,
   .vrow,
+  .vrow--single,
   .principles-list,
   .client-grid {
     grid-template-columns: 1fr;
@@ -1271,14 +1286,12 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   }
 
   .meta-cell:nth-child(n),
-  .vframe:nth-child(n),
   .client-card:nth-child(n) {
     margin-left: 0;
     margin-top: -1px;
   }
 
   .meta-cell:first-child,
-  .vframe:first-child,
   .client-card:first-child {
     margin-top: 0;
   }
