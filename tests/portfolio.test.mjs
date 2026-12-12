@@ -57,13 +57,13 @@ function listAllImageAssets(dirPath) {
   return out.sort();
 }
 
-test('Task 1: PORTFOLIO_DATA provides bilingual dictionaries, 4 real design categories, 15 works, and user contact details', () => {
+test('Task 1: PORTFOLIO_DATA provides bilingual dictionaries, 4 real design categories, 18 works, and user contact details', () => {
   assert.deepEqual(PORTFOLIO_DATA.languages, ['id', 'en']);
   assert.deepEqual(
     PORTFOLIO_DATA.categories.map((c) => c.id),
     ['desain-3d', 'desain-cover-buku', 'desain-logo', 'desain-sosial-media']
   );
-  assert.equal(PORTFOLIO_DATA.works.length, 15);
+  assert.equal(PORTFOLIO_DATA.works.length, 18);
 
   for (const lang of ['id', 'en']) {
     assert.ok(PORTFOLIO_DATA.ui[lang]?.nav?.allWork);
@@ -96,8 +96,8 @@ test('Task 1: getCategoryCounts computes exact counts matching the uploaded asse
   assert.deepEqual(counts, {
     'desain-3d': 4,
     'desain-cover-buku': 2,
-    'desain-logo': 4,
-    'desain-sosial-media': 5
+    'desain-logo': 5,
+    'desain-sosial-media': 7
   });
 });
 
@@ -145,7 +145,7 @@ test('Asset Integrity: every work references valid existing image files, exclude
   }
 
   const allImagesOnDisk = listAllImageAssets(ASSET_DIR);
-  assert.equal(allImagesOnDisk.length, 52);
+  assert.equal(allImagesOnDisk.length, 75);
   for (const rel of allImagesOnDisk) {
     assert.equal(referenced.has(rel), true, `Uploaded asset image is not displayed in portfolio data: ${rel}`);
   }
@@ -217,42 +217,42 @@ test('Task 2: parseHashRoute resolves home, contact, about, work, real category 
     category: null,
     slug: null,
     workIndex: -1,
-    totalWorks: 15
+    totalWorks: 18
   });
   assert.deepEqual(parseHashRoute('#all-work/book-cover-design', 'en', PORTFOLIO_DATA), {
     view: 'work',
     category: 'desain-cover-buku',
     slug: null,
     workIndex: -1,
-    totalWorks: 15
+    totalWorks: 18
   });
   assert.deepEqual(parseHashRoute('#semua-karya/kosong', 'id', PORTFOLIO_DATA), {
     view: 'work',
     category: 'kosong',
     slug: null,
     workIndex: -1,
-    totalWorks: 15
+    totalWorks: 18
   });
   assert.deepEqual(parseHashRoute('#case-cover-laporan-praktikum', 'id', PORTFOLIO_DATA), {
     view: 'case',
     category: 'desain-cover-buku',
     slug: 'cover-laporan-praktikum',
     workIndex: 4,
-    totalWorks: 15
+    totalWorks: 18
   });
   assert.deepEqual(parseHashRoute('#case-tidak-ada', 'id', PORTFOLIO_DATA), {
     view: 'error',
     category: null,
     slug: 'tidak-ada',
     workIndex: -1,
-    totalWorks: 15
+    totalWorks: 18
   });
   assert.deepEqual(parseHashRoute('#halaman-asal', 'id', PORTFOLIO_DATA), {
     view: 'error',
     category: null,
     slug: 'halaman-asal',
     workIndex: -1,
-    totalWorks: 15
+    totalWorks: 18
   });
 });
 
@@ -269,7 +269,7 @@ test('Task 2: translateHash preserves deep routes and real category filters acro
 });
 
 test('Task 2: filterWorksByCategory filters real categories strictly and getAdjacentCase wraps cleanly', () => {
-  assert.equal(filterWorksByCategory(PORTFOLIO_DATA.works, null).length, 15);
+  assert.equal(filterWorksByCategory(PORTFOLIO_DATA.works, null).length, 18);
   const covers = filterWorksByCategory(PORTFOLIO_DATA.works, 'desain-cover-buku');
   assert.deepEqual(
     covers.map((w) => w.slug),
@@ -277,13 +277,13 @@ test('Task 2: filterWorksByCategory filters real categories strictly and getAdja
   );
   assert.deepEqual(filterWorksByCategory(PORTFOLIO_DATA.works, 'kosong'), []);
 
-  const lastWork = PORTFOLIO_DATA.works[14];
+  const lastWork = PORTFOLIO_DATA.works[17];
   const firstWork = PORTFOLIO_DATA.works[0];
   const adj = getAdjacentCase(PORTFOLIO_DATA.works, lastWork.slug);
   assert.equal(adj.current?.slug, lastWork.slug);
   assert.equal(adj.next?.slug, firstWork.slug);
-  assert.equal(adj.index, 14);
-  assert.equal(adj.total, 15);
+  assert.equal(adj.index, 17);
+  assert.equal(adj.total, 18);
 });
 
 test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and non-blocking scripts', () => {
@@ -353,7 +353,7 @@ test('Task 4: renderWorkGridMarkup renders encoded real asset thumbnails, disabl
 
 test('Task 4: renderCaseStudyMarkup renders real images with explicit aspect ratios and localization', () => {
   const booth = PORTFOLIO_DATA.works[0];
-  const caseHtml = renderCaseStudyMarkup(booth, 0, 15, 'id', PORTFOLIO_DATA);
+  const caseHtml = renderCaseStudyMarkup(booth, 0, 18, 'id', PORTFOLIO_DATA);
   assert.match(caseHtml, /<h1 class="page-title">Booth Design Tumb<\/h1>/i);
   assert.equal((caseHtml.match(/class="meta-cell"/g) || []).length, 4);
   assert.match(caseHtml, /class="kw"/);
@@ -364,14 +364,34 @@ test('Task 4: renderCaseStudyMarkup renders real images with explicit aspect rat
   assert.match(caseHtml, /decoding="async"/);
   assert.match(caseHtml, /href="#case-meja-belajar"/);
 
+  const ichipWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'logo-kompetisi-ichip');
+  assert.ok(ichipWork);
+  assert.equal(ichipWork.gallery.length, 8);
+  const ichipHtml = renderCaseStudyMarkup(ichipWork, 6, 18, 'id', PORTFOLIO_DATA);
+  assert.match(ichipHtml, /src="\.\/asset\/desain-logo\/Logo%20Kompetisi%20I-CHIP\/0\.png"/);
+  assert.match(ichipHtml, /style="aspect-ratio:\s*1620\s*\/\s*2025;"/);
+
+  const trisulaWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'ppko-2026-trisula');
+  assert.ok(trisulaWork);
+  assert.equal(trisulaWork.gallery.length, 9);
+  const trisulaHtml = renderCaseStudyMarkup(trisulaWork, 12, 18, 'en', PORTFOLIO_DATA);
+  assert.match(trisulaHtml, /src="\.\/asset\/desain-sosial-media\/instagram-ppko-2026\/Apa%20itu%20TRISULA\/Apa%20Itu%20Trisula\.png"/);
+  assert.match(trisulaHtml, /style="aspect-ratio:\s*2160\s*\/\s*2700;"/);
+
+  const kuliahUmumWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'teknologicetak-recap-kuliah-umum');
+  assert.ok(kuliahUmumWork);
+  assert.equal(kuliahUmumWork.gallery.length, 6);
+  const kuliahUmumHtml = renderCaseStudyMarkup(kuliahUmumWork, 11, 18, 'id', PORTFOLIO_DATA);
+  assert.match(kuliahUmumHtml, /Recap%20Kuliah%20Umum\/1\.png/);
+
   const feedWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'porosfm-feed-reels');
   assert.ok(feedWork);
-  const feedHtml = renderCaseStudyMarkup(feedWork, 14, 15, 'id', PORTFOLIO_DATA);
+  const feedHtml = renderCaseStudyMarkup(feedWork, 17, 18, 'id', PORTFOLIO_DATA);
   assert.match(feedHtml, /class="vframe vframe-wide"/);
   assert.match(feedHtml, /Cover%20Reels%20-%20Kita%20Anak%20IT!%20\(1\)\.png/);
 
   const coverWork = PORTFOLIO_DATA.works.find((w) => w.slug === 'cover-laporan-praktikum');
-  const coverEn = renderCaseStudyMarkup(coverWork, 4, 15, 'en', PORTFOLIO_DATA);
+  const coverEn = renderCaseStudyMarkup(coverWork, 4, 18, 'en', PORTFOLIO_DATA);
   assert.match(coverEn, /class="vrow vrow--single"/);
   assert.equal(coverEn.includes('Navigasi studi kasus'), false);
 
@@ -428,6 +448,14 @@ test('Revision Layout 01: renders 4 category rows with encoded real artwork prev
   assert.match(drawerHtml, /href="#case-booth-design-tumb"/);
   assert.match(drawerHtml, /href="#case-ruang-tamu"/);
   assert.match(drawerHtml, /href="#semua-karya\/desain-3d"/);
+
+  const logoDrawerHtml = renderIndexDrawerMarkup('desain-logo', 'id', PORTFOLIO_DATA);
+  assert.match(logoDrawerHtml, /href="#case-logo-kompetisi-ichip"/);
+  assert.match(logoDrawerHtml, /Logo%20Kompetisi%20I-CHIP\/0\.png/);
+
+  const socialDrawerHtml = renderIndexDrawerMarkup('desain-sosial-media', 'id', PORTFOLIO_DATA);
+  assert.match(socialDrawerHtml, /href="#case-teknologicetak-recap-kuliah-umum"/);
+  assert.match(socialDrawerHtml, /href="#case-ppko-2026-trisula"/);
 
   const homeEnHtml = renderHomeAndContactMarkup('en', PORTFOLIO_DATA);
   assert.match(homeEnHtml, /id="contact"/);

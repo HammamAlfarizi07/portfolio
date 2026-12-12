@@ -110,8 +110,8 @@ const CATEGORIES = [
     label: { id: 'desain logo', en: 'logo design' },
     shortLabel: { id: 'Desain Logo', en: 'Logo Design' },
     subtitle: {
-      id: 'Lorem ipsum identitas visual & logo PPKO 2025',
-      en: 'Lorem ipsum visual identity & PPKO 2025 logos'
+      id: 'Lorem ipsum identitas visual, sayembara & logo PPKO 2025',
+      en: 'Lorem ipsum visual identity, competition & PPKO 2025 logos'
     },
     yearRange: '2025'
   },
@@ -124,7 +124,7 @@ const CATEGORIES = [
       id: 'Lorem ipsum konten feed, reels & kampanye visual',
       en: 'Lorem ipsum social feed, reels & visual campaigns'
     },
-    yearRange: '2025'
+    yearRange: '2025-2026'
   }
 ];
 
@@ -257,7 +257,31 @@ const WORKS = [
     ]
   }),
 
-  // 3. Desain Logo (4 karya - Logo Program Studi Event PPKO 2025)
+  // 3. Desain Logo (5 karya - Kompetisi I-CHIP + Logo Program Studi Event PPKO 2025)
+  createArtworkWork({
+    slug: 'logo-kompetisi-ichip',
+    categoryId: 'desain-logo',
+    variant: 0,
+    roleId: 'Desain Logo',
+    roleEn: 'Logo Design',
+    titleId: 'Logo I-CHIP UMJ (Sayembara Logo)',
+    titleEn: 'I-CHIP UMJ Logo (Competition)',
+    thumbSrc: 'asset/desain-logo/Logo Kompetisi I-CHIP/0.png',
+    thumbWidth: 1620,
+    thumbHeight: 2025,
+    keywordsId: ['Desain Logo', 'I-CHIP UMJ', 'Sayembara Logo'],
+    keywordsEn: ['Logo Design', 'I-CHIP UMJ', 'Logo Competition'],
+    frames: [
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/0.png', width: 1620, height: 2025, label: 'Konsep Utama Logo I-CHIP UMJ' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/1.png', width: 1620, height: 2025, label: 'Presentasi Slide 01' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/2.png', width: 1620, height: 2025, label: 'Presentasi Slide 02' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/3.png', width: 1620, height: 2025, label: 'Presentasi Slide 03' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/4.png', width: 1620, height: 2025, label: 'Presentasi Slide 04' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/5.png', width: 1620, height: 2025, label: 'Presentasi Slide 05' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/6.png', width: 1620, height: 2025, label: 'Aplikasi Identitas 06' },
+      { src: 'asset/desain-logo/Logo Kompetisi I-CHIP/7.png', width: 1620, height: 2025, label: 'Aplikasi Bordir & Merchandise 07' }
+    ]
+  }),
   createArtworkWork({
     slug: 'logo-desain-grafis-ppko-2025',
     categoryId: 'desain-logo',
@@ -355,7 +379,58 @@ const WORKS = [
     ]
   }),
 
-  // 4. Desain Sosial Media (5 karya; 3 thumbnail ringan diletakkan di awal untuk laci beranda)
+  // 4. Desain Sosial Media (7 karya; 3 thumbnail ringan teratas tampil di laci beranda)
+  createArtworkWork({
+    slug: 'teknologicetak-recap-kuliah-umum',
+    categoryId: 'desain-sosial-media',
+    variant: 3,
+    yearId: '2026',
+    yearEn: '2026',
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'teknologicetak.id: Recap Kuliah Umum',
+    titleEn: 'teknologicetak.id: Guest Lecture Recap',
+    thumbSrc: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/1.png',
+    thumbWidth: 1080,
+    thumbHeight: 1350,
+    keywordsId: ['Sosial Media', 'teknologicetak.id', 'Kuliah Umum'],
+    keywordsEn: ['Social Media', 'teknologicetak.id', 'Guest Lecture'],
+    frames: [
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/1.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 01' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/2.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 02' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/3.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 03' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/4.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 04' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/5.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 05' },
+      { src: 'asset/desain-sosial-media/instagram-teknologicetak.id/Recap Kuliah Umum/6.png', width: 1080, height: 1350, label: 'Recap Kuliah Umum 06' }
+    ]
+  }),
+  createArtworkWork({
+    slug: 'ppko-2026-trisula',
+    categoryId: 'desain-sosial-media',
+    variant: 4,
+    yearId: '2026',
+    yearEn: '2026',
+    roleId: 'Desain Sosial Media',
+    roleEn: 'Social Media Design',
+    titleId: 'PPKO 2026: Apa itu TRISULA',
+    titleEn: 'PPKO 2026: About TRISULA',
+    thumbSrc: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Apa Itu Trisula.png',
+    thumbWidth: 2160,
+    thumbHeight: 2700,
+    keywordsId: ['Sosial Media', 'PPKO 2026', 'TRISULA'],
+    keywordsEn: ['Social Media', 'PPKO 2026', 'TRISULA'],
+    frames: [
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Apa Itu Trisula.png', width: 2160, height: 2700, label: 'Mengenal TRISULA 01' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Apa Itu Trisula 2.png', width: 2160, height: 2700, label: 'Mengenal TRISULA 02' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Apa Itu Trisula 3.png', width: 2160, height: 2700, label: 'Mengenal TRISULA 03' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Desa.png', width: 2160, height: 2700, label: 'Reveal Desa 01' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Desa 2.png', width: 2160, height: 2700, label: 'Reveal Desa 02' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Logo.png', width: 2160, height: 2700, label: 'Reveal Logo 01' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Logo 2.png', width: 2160, height: 2700, label: 'Reveal Logo 02' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Logo 3.png', width: 2160, height: 2700, label: 'Reveal Logo 03' },
+      { src: 'asset/desain-sosial-media/instagram-ppko-2026/Apa itu TRISULA/Reveal Logo 4.png', width: 2160, height: 2700, label: 'Reveal Logo 04' }
+    ]
+  }),
   createArtworkWork({
     slug: 'poros-apresiasi-2025',
     categoryId: 'desain-sosial-media',
