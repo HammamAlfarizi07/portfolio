@@ -257,7 +257,7 @@ const WORKS = [
     ]
   }),
 
-  // 3. Desain Logo (5 karya - Kompetisi I-CHIP + Logo Program Studi Event PPKO 2025)
+  // 3. Desain Logo (2 karya - Kompetisi I-CHIP + 1 seri Logo Program Studi Event PPKO 2025)
   createArtworkWork({
     slug: 'logo-kompetisi-ichip',
     categoryId: 'desain-logo',
@@ -283,98 +283,44 @@ const WORKS = [
     ]
   }),
   createArtworkWork({
-    slug: 'logo-desain-grafis-ppko-2025',
-    categoryId: 'desain-logo',
-    variant: 0,
-    yearId: '2025',
-    yearEn: '2025',
-    roleId: 'Desain Logo',
-    roleEn: 'Logo Design',
-    titleId: 'Logo Desain Grafis (PPKO 2025)',
-    titleEn: 'Graphic Design Logo (PPKO 2025)',
-    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
-    thumbWidth: 12726,
-    thumbHeight: 12727,
-    keywordsId: ['Desain Logo', 'PPKO 2025', 'Desain Grafis'],
-    keywordsEn: ['Logo Design', 'PPKO 2025', 'Graphic Design'],
-    frames: [
-      {
-        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
-        width: 12726,
-        height: 12727,
-        label: 'Logo Desain Grafis - Event PPKO 2025'
-      }
-    ]
-  }),
-  createArtworkWork({
-    slug: 'logo-penerbitan-ppko-2025',
+    slug: 'logo-program-studi-ppko-2025',
     categoryId: 'desain-logo',
     variant: 1,
     yearId: '2025',
     yearEn: '2025',
     roleId: 'Desain Logo',
     roleEn: 'Logo Design',
-    titleId: 'Logo Penerbitan (PPKO 2025)',
-    titleEn: 'Publishing Logo (PPKO 2025)',
-    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Penerbitan.png',
-    thumbWidth: 12727,
+    titleId: 'Logo Program Studi (Event PPKO 2025)',
+    titleEn: 'Study Program Logos (PPKO 2025 Event)',
+    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
+    thumbWidth: 12726,
     thumbHeight: 12727,
-    keywordsId: ['Desain Logo', 'PPKO 2025', 'Penerbitan'],
-    keywordsEn: ['Logo Design', 'PPKO 2025', 'Publishing'],
+    keywordsId: ['Desain Logo', 'PPKO 2025', 'Program Studi'],
+    keywordsEn: ['Logo Design', 'PPKO 2025', 'Study Programs'],
     frames: [
+      {
+        src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Desain Grafis.png',
+        width: 12726,
+        height: 12727,
+        label: 'Desain Grafis (Event PPKO 2025)'
+      },
       {
         src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Penerbitan.png',
         width: 12727,
         height: 12727,
-        label: 'Logo Penerbitan - Event PPKO 2025'
-      }
-    ]
-  }),
-  createArtworkWork({
-    slug: 'logo-tick-ppko-2025',
-    categoryId: 'desain-logo',
-    variant: 2,
-    yearId: '2025',
-    yearEn: '2025',
-    roleId: 'Desain Logo',
-    roleEn: 'Logo Design',
-    titleId: 'Logo Teknik Industri Cetak Kemasan',
-    titleEn: 'Packaging Printing Engineering Logo',
-    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknik Industri Cetak Kemasan.png',
-    thumbWidth: 12726,
-    thumbHeight: 12726,
-    keywordsId: ['Desain Logo', 'PPKO 2025', 'Cetak Kemasan'],
-    keywordsEn: ['Logo Design', 'PPKO 2025', 'Packaging Printing'],
-    frames: [
+        label: 'Penerbitan (Event PPKO 2025)'
+      },
       {
         src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknik Industri Cetak Kemasan.png',
         width: 12726,
         height: 12726,
-        label: 'Logo Teknik Industri Cetak Kemasan - Event PPKO 2025'
-      }
-    ]
-  }),
-  createArtworkWork({
-    slug: 'logo-trcg3d-ppko-2025',
-    categoryId: 'desain-logo',
-    variant: 3,
-    yearId: '2025',
-    yearEn: '2025',
-    roleId: 'Desain Logo',
-    roleEn: 'Logo Design',
-    titleId: 'Logo TRCG 3 Dimensi (PPKO 2025)',
-    titleEn: '3D Printing & Graphics Tech Logo',
-    thumbSrc: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknologi Rekayasa Cetak dan Grafis 3 Dimensi.png',
-    thumbWidth: 12727,
-    thumbHeight: 12726,
-    keywordsId: ['Desain Logo', 'PPKO 2025', 'Grafis 3 Dimensi'],
-    keywordsEn: ['Logo Design', 'PPKO 2025', '3D Graphics Tech'],
-    frames: [
+        label: 'Teknik Industri Cetak Kemasan (Event PPKO 2025)'
+      },
       {
         src: 'asset/desain-logo/Logo Program Studi - Event PPKO 2025/Teknologi Rekayasa Cetak dan Grafis 3 Dimensi.png',
         width: 12727,
         height: 12726,
-        label: 'Logo Teknologi Rekayasa Cetak dan Grafis 3 Dimensi - Event PPKO 2025'
+        label: 'Teknologi Rekayasa Cetak dan Grafis 3 Dimensi (Event PPKO 2025)'
       }
     ]
   }),
