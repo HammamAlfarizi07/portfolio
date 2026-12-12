@@ -287,7 +287,19 @@ export const PORTFOLIO_DATA = {
         contact: 'Kontak',
         switchLang: 'EN',
         switchLangLabel: 'Ganti bahasa ke Inggris',
-        backHome: 'beranda'
+        backHome: 'beranda',
+        navLabel: 'Navigasi utama',
+        previewLabel: 'Pratinjau kategori',
+        caseNavLabel: 'Navigasi studi kasus',
+        aboutNavLabel: 'Navigasi tentang',
+        announcedView: {
+          home: 'Menampilkan beranda',
+          contact: 'Menuju bagian kontak',
+          work: 'Menampilkan semua karya',
+          about: 'Menampilkan halaman tentang',
+          case: 'Menampilkan studi kasus',
+          error: 'Halaman tidak ditemukan'
+        }
       },
       hero: {
         greeting: 'Halo, saya',
@@ -348,7 +360,19 @@ export const PORTFOLIO_DATA = {
         contact: 'Contact',
         switchLang: 'ID',
         switchLangLabel: 'Switch language to Indonesian',
-        backHome: 'home'
+        backHome: 'home',
+        navLabel: 'Main navigation',
+        previewLabel: 'Category preview',
+        caseNavLabel: 'Case study navigation',
+        aboutNavLabel: 'About navigation',
+        announcedView: {
+          home: 'Showing home view',
+          contact: 'Scrolled to contact section',
+          work: 'Showing all work',
+          about: 'Showing about view',
+          case: 'Showing case study',
+          error: 'Page not found'
+        }
       },
       hero: {
         greeting: 'Hello, I am',

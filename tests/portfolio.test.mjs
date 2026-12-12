@@ -342,3 +342,53 @@ test('Task 5 regressions: [hidden] overrides flex display, mobile role links exc
   assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*\.role-link[\s\S]*padding-top:/);
   assert.match(js, /stripPinned/);
 });
+
+test('Final fix 1: #view-status stays visually sr-only and .contact-block has scroll-margin-top', () => {
+  const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+
+  assert.match(html, /id="view-status"[^>]*class="sr-only"/);
+  assert.match(css, /\.contact-block\s*\{[^}]*scroll-margin-top:\s*var\(--nav-h\)/);
+});
+
+test('Final fix 2: desktop focus preview passes roleLink trigger, guards Escape return, and handles focusout', () => {
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+
+  assert.match(js, /openPreviewStrip\(categoryId,\s*roleLink,\s*false\)/);
+  assert.match(js, /suppressFocusOpen/);
+  assert.match(js, /addEventListener\('focusout'/);
+});
+
+test('Final fix 3: carousel disables native link/image dragging, clears pointer on window, and obeys reduced motion', () => {
+  const workHtml = renderWorkGridMarkup(PORTFOLIO_DATA.works.slice(0, 3), null, 'id', PORTFOLIO_DATA);
+  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+
+  assert.match(workHtml, /class="wc-card-link"[^>]*draggable="false"/);
+  assert.match(workHtml, /<img[^>]*draggable="false"/);
+  assert.equal(/\.works\s*\{[^}]*scroll-behavior:\s*smooth/.test(css), false);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.works[\s\S]*scroll-behavior:\s*auto/);
+  assert.match(js, /window\.addEventListener\('pointerup'/);
+  assert.match(js, /dragstart/);
+  assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*:\s*'smooth'/);
+});
+
+test('Final fix 4: same-hash navigation closes mobile drawer and re-triggers route scroll', () => {
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+
+  assert.match(js, /els\.primaryNav\.addEventListener\('click'/);
+  assert.match(js, /href === window\.location\.hash/);
+});
+
+test('Final fix 5: EN mode localizes all nav/strip ARIA labels and removes mismatched modal close aria-label', () => {
+  const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+  const caseEn = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'en', PORTFOLIO_DATA);
+  const aboutEn = renderAboutMarkup('en', PORTFOLIO_DATA);
+
+  assert.equal(html.includes('aria-label="Tutup dialog"'), false);
+  assert.equal(caseEn.includes('Navigasi studi kasus'), false);
+  assert.equal(aboutEn.includes('Navigasi tentang'), false);
+  assert.match(js, /els\.primaryNav\.setAttribute\('aria-label'/);
+  assert.match(js, /els\.previewStrip\.setAttribute\('aria-label'/);
+});

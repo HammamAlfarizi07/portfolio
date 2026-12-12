@@ -221,15 +221,6 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   justify-content: center;
 }
 
-.view-status {
-  margin: calc(var(--nav-h) + 12px) var(--inset) 0;
-  padding: 12px 16px;
-  border: 1px solid var(--fg);
-  background: var(--surface-ph);
-  font-size: 14px;
-  color: var(--fg);
-}
-
 /* View 1: Sticky Scroll Hero */
 .home {
   position: relative;
@@ -473,6 +464,7 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
 .contact-block {
   border-top: 1px solid var(--line);
   padding: clamp(56px, 8vw, 108px) var(--inset) clamp(48px, 6vw, 84px);
+  scroll-margin-top: var(--nav-h);
 }
 
 .section-heading {
@@ -617,7 +609,6 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  scroll-behavior: smooth;
 }
 
 .works::-webkit-scrollbar {
@@ -1382,6 +1373,10 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   .statement,
   .role-group {
     transition: none;
+  }
+
+  .works {
+    scroll-behavior: auto;
   }
 
   .motion-ring,

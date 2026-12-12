@@ -174,9 +174,9 @@ export function renderWorkGridMarkup(works, activeCategory, lang, data) {
 
       return `
         <article class="wc">
-          <a class="wc-card-link" href="${escapeHtml(href)}">
+          <a class="wc-card-link" href="${escapeHtml(href)}" draggable="false">
             <div class="wc-media">
-              <img src="${src}" width="800" height="640" alt="${escapeHtml(loc.title)}">
+              <img src="${src}" width="800" height="640" alt="${escapeHtml(loc.title)}" draggable="false">
             </div>
             <div class="wc-body">
               <div class="wc-top">
@@ -343,7 +343,7 @@ export function renderCaseStudyMarkup(work, index, total, lang, data) {
         ${galleryMarkup}
       </div>
 
-      <nav class="case-next" aria-label="Navigasi studi kasus">
+      <nav class="case-next" aria-label="${escapeHtml(ui.nav.caseNavLabel)}">
         <a class="back-link" href="${homeHash}">← ${escapeHtml(ui.nav.backHome)}</a>
         <a class="next-link" href="#case-${escapeHtml(nextWork.slug)}">${escapeHtml(nextLoc.title)} →</a>
       </nav>
@@ -428,7 +428,7 @@ export function renderAboutMarkup(lang, data) {
         </section>
       </div>
 
-      <nav class="case-next" aria-label="Navigasi tentang">
+      <nav class="case-next" aria-label="${escapeHtml(ui.nav.aboutNavLabel)}">
         <a class="back-link" href="${homeHash}">← ${escapeHtml(ui.nav.backHome)}</a>
         <a class="next-link" href="${contactHash}">${escapeHtml(about.ctaContact)} →</a>
       </nav>
@@ -464,9 +464,17 @@ function mountPortfolioApp() {
     lang: normalizeLanguage(localStorage.getItem('portfolio_lang') || document.documentElement.lang),
     activeStripCategory: null,
     stripPinned: false,
+    suppressFocusOpen: false,
     lastFocusedBeforeModal: null,
     lastFocusedBeforeStrip: null,
-    rafPending: false
+    rafPending: false,
+    dragContext: {
+      scroller: null,
+      isPointerDown: false,
+      dragged: false,
+      startX: 0,
+      startScroll: 0
+    }
   };
 
   const els = {
@@ -519,8 +527,12 @@ function mountPortfolioApp() {
       .forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
 
     if (restoreFocus && state.lastFocusedBeforeStrip) {
+      state.suppressFocusOpen = true;
       state.lastFocusedBeforeStrip.focus();
       state.lastFocusedBeforeStrip = null;
+      requestAnimationFrame(() => {
+        state.suppressFocusOpen = false;
+      });
     }
   }
 
@@ -587,6 +599,8 @@ function mountPortfolioApp() {
     els.navContact.href = buildHash({ view: 'contact' }, state.lang, PORTFOLIO_DATA);
     els.langToggle.textContent = ui.nav.switchLang;
     els.langToggle.setAttribute('aria-label', ui.nav.switchLangLabel);
+    els.primaryNav.setAttribute('aria-label', ui.nav.navLabel);
+    els.previewStrip.setAttribute('aria-label', ui.nav.previewLabel);
     els.footerOwner.textContent = `${PORTFOLIO_DATA.ownerPlaceholder[state.lang]}, ${PORTFOLIO_DATA.yearLabel}`;
     els.footerNote.textContent =
       state.lang === 'en' ? 'Placeholder Editorial Portfolio' : 'Placeholder Portofolio Editorial';
@@ -646,7 +660,11 @@ function mountPortfolioApp() {
       });
       if (roleLink) {
         roleLink.addEventListener('focus', () => {
-          if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, null, false);
+          if (state.suppressFocusOpen) {
+            state.suppressFocusOpen = false;
+            return;
+          }
+          if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, roleLink, false);
         });
       }
     });
@@ -669,6 +687,11 @@ function mountPortfolioApp() {
 
     updateCarouselButtons();
     scroller.addEventListener('scroll', updateCarouselButtons, { passive: true });
+    scroller.addEventListener('dragstart', (event) => event.preventDefault());
+
+    state.dragContext.scroller = scroller;
+    state.dragContext.isPointerDown = false;
+    state.dragContext.dragged = false;
 
     scroller.addEventListener(
       'wheel',
@@ -683,37 +706,27 @@ function mountPortfolioApp() {
       { passive: false }
     );
 
-    let dragStartX = 0;
-    let dragStartScroll = 0;
-    let isPointerDown = false;
-    let dragged = false;
-
     scroller.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || window.innerWidth <= 600) return;
-      isPointerDown = true;
-      dragged = false;
-      dragStartX = event.clientX;
-      dragStartScroll = scroller.scrollLeft;
+      state.dragContext.isPointerDown = true;
+      state.dragContext.dragged = false;
+      state.dragContext.startX = event.clientX;
+      state.dragContext.startScroll = scroller.scrollLeft;
     });
 
     scroller.addEventListener('pointermove', (event) => {
-      if (!isPointerDown) return;
-      const dx = event.clientX - dragStartX;
-      if (Math.abs(dx) > 6) dragged = true;
-      if (dragged) scroller.scrollLeft = dragStartScroll - dx;
+      if (!state.dragContext.isPointerDown) return;
+      const dx = event.clientX - state.dragContext.startX;
+      if (Math.abs(dx) > 6) state.dragContext.dragged = true;
+      if (state.dragContext.dragged) scroller.scrollLeft = state.dragContext.startScroll - dx;
     });
 
-    const stopDrag = () => {
-      isPointerDown = false;
-    };
-    scroller.addEventListener('pointerup', stopDrag);
-    scroller.addEventListener('pointercancel', stopDrag);
     scroller.addEventListener(
       'click',
       (event) => {
-        if (dragged) {
+        if (state.dragContext.dragged) {
           event.preventDefault();
-          dragged = false;
+          state.dragContext.dragged = false;
         }
       },
       true
@@ -760,8 +773,7 @@ function mountPortfolioApp() {
     closePreviewStrip(false);
     syncChromeLabels(route);
 
-    els.viewStatus.textContent = ui.work.loading;
-    els.viewStatus.hidden = false;
+    els.viewStatus.textContent = ui.nav.announcedView[route.view] || '';
 
     if (route.view === 'home' || route.view === 'contact') {
       appRoot.innerHTML = renderHomeAndContactMarkup(state.lang, PORTFOLIO_DATA);
@@ -799,11 +811,6 @@ function mountPortfolioApp() {
       appRoot.innerHTML = renderErrorMarkup(state.lang, PORTFOLIO_DATA);
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-
-    requestAnimationFrame(() => {
-      els.viewStatus.hidden = true;
-      els.viewStatus.textContent = '';
-    });
   }
 
   // Event wiring
@@ -843,6 +850,42 @@ function mountPortfolioApp() {
     const isOpen = els.primaryNav.classList.contains('is-open');
     setMobileMenuOpen(!isOpen);
   });
+
+  els.primaryNav.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    setMobileMenuOpen(false);
+    const href = link.getAttribute('href');
+    if (href === window.location.hash) {
+      event.preventDefault();
+      renderCurrentRoute();
+    }
+  });
+
+  els.headerBackLink.addEventListener('click', (event) => {
+    const href = els.headerBackLink.getAttribute('href');
+    if (href === window.location.hash) {
+      event.preventDefault();
+      renderCurrentRoute();
+    }
+  });
+
+  const handleStripFocusOut = () => {
+    requestAnimationFrame(() => {
+      if (state.stripPinned || els.previewStrip.hidden) return;
+      const active = document.activeElement;
+      if (active && (els.previewStrip.contains(active) || active.closest?.('.role-group'))) return;
+      closePreviewStrip(false);
+    });
+  };
+  appRoot.addEventListener('focusout', handleStripFocusOut);
+  els.previewStrip.addEventListener('focusout', handleStripFocusOut);
+
+  const stopGlobalDrag = () => {
+    state.dragContext.isPointerDown = false;
+  };
+  window.addEventListener('pointerup', stopGlobalDrag);
+  window.addEventListener('pointercancel', stopGlobalDrag);
 
   els.previewStrip.addEventListener('mouseleave', (event) => {
     if (!supportsHover() || state.stripPinned) return;
@@ -884,7 +927,10 @@ function mountPortfolioApp() {
       const scroller = document.getElementById('works-scroller');
       if (!scroller) return;
       const step = Math.max(280, Math.round(scroller.clientWidth * 0.68));
-      scroller.scrollBy({ left: action === 'scroll-next' ? step : -step, behavior: 'smooth' });
+      scroller.scrollBy({
+        left: action === 'scroll-next' ? step : -step,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+      });
     } else if (action === 'toggle-motion') {
       const stage = actionEl.closest('.vframe-media')?.querySelector('.motion-stage');
       if (!stage) return;
