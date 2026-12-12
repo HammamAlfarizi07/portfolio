@@ -104,25 +104,33 @@ const CATEGORIES = [
     id: 'kategori-01',
     slugs: { id: 'kategori-01', en: 'category-01' },
     label: { id: 'peran placeholder 01', en: 'placeholder role 01' },
-    shortLabel: { id: 'Kategori 01', en: 'Category 01' }
+    shortLabel: { id: 'Kategori 01', en: 'Category 01' },
+    subtitle: { id: 'Lorem ipsum identitas & sistem visual', en: 'Lorem ipsum identity & visual systems' },
+    yearRange: '2024-2026'
   },
   {
     id: 'kategori-02',
     slugs: { id: 'kategori-02', en: 'category-02' },
     label: { id: 'peran placeholder 02', en: 'placeholder role 02' },
-    shortLabel: { id: 'Kategori 02', en: 'Category 02' }
+    shortLabel: { id: 'Kategori 02', en: 'Category 02' },
+    subtitle: { id: 'Lorem ipsum publikasi & tata letak', en: 'Lorem ipsum publications & layout' },
+    yearRange: '2023-2026'
   },
   {
     id: 'kategori-03',
     slugs: { id: 'kategori-03', en: 'category-03' },
     label: { id: 'peran placeholder 03', en: 'placeholder role 03' },
-    shortLabel: { id: 'Kategori 03', en: 'Category 03' }
+    shortLabel: { id: 'Kategori 03', en: 'Category 03' },
+    subtitle: { id: 'Lorem ipsum visual utama & kampanye', en: 'Lorem ipsum key visuals & campaigns' },
+    yearRange: '2023-2025'
   },
   {
     id: 'kategori-04',
     slugs: { id: 'kategori-04', en: 'category-04' },
     label: { id: 'peran placeholder 04', en: 'placeholder role 04' },
-    shortLabel: { id: 'Kategori 04', en: 'Category 04' }
+    shortLabel: { id: 'Kategori 04', en: 'Category 04' },
+    subtitle: { id: 'Lorem ipsum konten & eksperimen', en: 'Lorem ipsum content & experiments' },
+    yearRange: '2022-2026'
   }
 ];
 
@@ -266,15 +274,6 @@ export const PORTFOLIO_DATA = {
   yearLabel: '2026',
   categories: CATEGORIES,
   works: WORKS,
-  heroChips: [
-    { id: 'chip-01', label: 'IMG 01', variant: 0, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-02', label: 'IMG 02', variant: 1, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-03', label: 'IMG 03', variant: 2, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-04', label: 'IMG 04', variant: 3, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-05', label: 'IMG 05', variant: 4, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-06', label: 'IMG 06', variant: 5, ratioWidth: 240, ratioHeight: 180 },
-    { id: 'chip-07', label: 'IMG 07', variant: 0, ratioWidth: 240, ratioHeight: 180 }
-  ],
   ui: {
     id: {
       siteTitle: '[Nama Anda], Portofolio Editorial (Placeholder)',
@@ -301,15 +300,12 @@ export const PORTFOLIO_DATA = {
           error: 'Halaman tidak ditemukan'
         }
       },
-      hero: {
-        greeting: 'Halo, saya',
-        ownerName: '[Nama Anda]',
-        primaryRole: '[profesi utama placeholder]',
-        hintDesktop: 'arahkan kursor ke peran untuk pratinjau, atau klik untuk memfilter karya',
-        hintTouch: 'ketuk tombol pratinjau peran atau pilih peran untuk membuka kategori',
-        previewLabel: 'Pratinjau',
+      homeIndex: {
+        introRight: 'Halo, saya [Nama Anda]. [Profesi utama placeholder].',
+        previewAction: 'Pratinjau',
+        closePreview: 'Tutup',
         openCategory: 'Buka kategori',
-        closePreview: 'Tutup'
+        footnote: 'arahkan kursor ke baris peran untuk melihat karya, klik untuk membuka kategori'
       },
       work: {
         heading: 'Semua karya',
@@ -374,15 +370,12 @@ export const PORTFOLIO_DATA = {
           error: 'Page not found'
         }
       },
-      hero: {
-        greeting: 'Hello, I am',
-        ownerName: '[Your Name]',
-        primaryRole: '[primary role placeholder]',
-        hintDesktop: 'hover or focus a role for a preview strip, or click to filter works',
-        hintTouch: 'tap a role preview control or open a role category directly',
-        previewLabel: 'Preview',
+      homeIndex: {
+        introRight: 'Hello, I am [Your Name]. [Primary role placeholder].',
+        previewAction: 'Preview',
+        closePreview: 'Close',
         openCategory: 'Open category',
-        closePreview: 'Close'
+        footnote: 'hover a role row to slide out previews, click to open category'
       },
       work: {
         heading: 'All work',

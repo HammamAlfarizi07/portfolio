@@ -22,48 +22,91 @@ function getCategoryById(categoryId, data) {
   return data.categories.find((cat) => cat.id === categoryId) || null;
 }
 
-function getChipImgMarkup(chip, isHeroLead = false) {
-  const src = buildPlaceholderDataUri({
-    id: chip.id,
-    label: chip.label,
-    ratioWidth: chip.ratioWidth,
-    ratioHeight: chip.ratioHeight,
-    variant: chip.variant
-  });
-  const priorityAttr = isHeroLead ? ' fetchpriority="high"' : '';
-  return `<span class="chip" aria-hidden="true"><img src="${src}" width="${chip.ratioWidth}" height="${chip.ratioHeight}" alt=""${priorityAttr}></span>`;
-}
-
-export function renderStatementMarkup(lang, data) {
+export function renderIndexDrawerMarkup(categoryId, lang, data, options = {}) {
   const activeLang = normalizeLanguage(lang);
   const ui = data.ui[activeLang];
-  const counts = getCategoryCounts(data.works);
-  const chips = data.heroChips;
-  const connectorAnd = activeLang === 'en' ? 'and' : 'dan';
+  const hi = ui.homeIndex;
+  const cat = getCategoryById(categoryId, data);
+  if (!cat) return '';
 
-  const roleMarkup = data.categories.map((cat, idx) => {
-    const count = String(counts[cat.id] || 0).padStart(2, '0');
-    const href = buildHash({ view: 'work', category: cat.id }, activeLang, data);
-    const label = escapeHtml(cat.label[activeLang]);
-    const chipInline = idx < data.categories.length - 1 && chips[idx + 2] ? ` ${getChipImgMarkup(chips[idx + 2], false)}` : '';
-    const separator = idx === data.categories.length - 2 ? ` ${connectorAnd} ` : idx < data.categories.length - 1 ? ', ' : '.';
+  const matchingWorks = filterWorksByCategory(data.works, categoryId);
+  const catHash = buildHash({ view: 'work', category: categoryId }, activeLang, data);
+  const isFirstRow = Boolean(options.isFirstRow);
 
-    return `<span class="role-group" data-category="${escapeHtml(cat.id)}"><a class="role-link" href="${href}" data-category="${escapeHtml(cat.id)}">${label}<span class="role-count">${count}</span></a></span>${chipInline}${separator}`;
-  });
+  const cardsMarkup = matchingWorks
+    .slice(0, 3)
+    .map((work, idx) => {
+      const loc = work.locales[activeLang];
+      const src = buildPlaceholderDataUri({
+        id: `${work.slug}-drawer`,
+        label: work.thumbLabel,
+        ratioWidth: 360,
+        ratioHeight: 270,
+        variant: work.variant
+      });
+      const caseHref = buildHash({ view: 'case', slug: work.slug }, activeLang, data);
+      const priorityAttr = isFirstRow && idx === 0 ? ' fetchpriority="high"' : '';
 
-  const leadChip = getChipImgMarkup(chips[0], true);
-  const midChip = getChipImgMarkup(chips[1], false);
-  const roleChip = chips[6] ? ` ${getChipImgMarkup(chips[6], false)}` : '';
+      return `
+        <a class="index-drawer-card" href="${escapeHtml(caseHref)}">
+          <div class="index-drawer-thumb">
+            <img src="${src}" width="360" height="270" alt="${escapeHtml(loc.title)}"${priorityAttr}>
+          </div>
+          <span class="index-drawer-title">${escapeHtml(loc.title)}</span>
+        </a>
+      `;
+    })
+    .join('');
 
-  return `<h1 class="statement">${escapeHtml(ui.hero.greeting)} ${leadChip} ${escapeHtml(ui.hero.ownerName)}, ${midChip} ${escapeHtml(ui.hero.primaryRole)}${roleChip}: ${roleMarkup.join('')}</h1>`;
+  return `
+    <div class="index-drawer-content">
+      <div class="index-drawer-cards">${cardsMarkup}</div>
+      <div class="index-drawer-actions">
+        <a class="btn-outline" href="${catHash}">${escapeHtml(hi.openCategory)} →</a>
+        <button type="button" class="btn-outline index-drawer-close" data-action="close-index-drawer" data-category="${escapeHtml(categoryId)}">${escapeHtml(hi.closePreview)}</button>
+      </div>
+    </div>
+  `;
 }
 
 export function renderHomeAndContactMarkup(lang, data) {
   const activeLang = normalizeLanguage(lang);
   const ui = data.ui[activeLang];
+  const hi = ui.homeIndex;
   const contact = data.contact[activeLang];
   const homeId = activeLang === 'en' ? 'home' : 'beranda';
   const contactId = activeLang === 'en' ? 'contact' : 'kontak';
+  const counts = getCategoryCounts(data.works);
+
+  const rows = data.categories
+    .map((cat, idx) => {
+      const numStr = String(idx + 1).padStart(2, '0');
+      const countStr = String(counts[cat.id] || 0).padStart(2, '0');
+      const catHash = buildHash({ view: 'work', category: cat.id }, activeLang, data);
+      const drawerId = `drawer-${escapeHtml(cat.id)}`;
+      const drawerInner = renderIndexDrawerMarkup(cat.id, activeLang, data, { isFirstRow: idx === 0 });
+
+      return `
+        <li class="index-row" data-category="${escapeHtml(cat.id)}">
+          <div class="index-row-head">
+            <a class="index-row-link" href="${catHash}" data-category="${escapeHtml(cat.id)}">
+              <span class="index-num">[${numStr}]</span>
+              <span class="index-role">${escapeHtml(cat.label[activeLang])}</span>
+              <span class="index-sub">${escapeHtml(cat.subtitle[activeLang])}</span>
+              <span class="index-count">${countStr}</span>
+              <span class="index-year">${escapeHtml(cat.yearRange)}</span>
+            </a>
+            <button type="button" class="role-preview-btn index-preview-btn" data-action="preview-index-row" data-category="${escapeHtml(cat.id)}" aria-expanded="false" aria-controls="${drawerId}">${escapeHtml(hi.previewAction)}</button>
+          </div>
+          <div class="index-row-drawer" id="${drawerId}" aria-hidden="true">
+            <div class="index-row-drawer-inner">
+              ${drawerInner}
+            </div>
+          </div>
+        </li>
+      `;
+    })
+    .join('');
 
   const socialItems = contact.socialLinks
     .map(
@@ -73,27 +116,14 @@ export function renderHomeAndContactMarkup(lang, data) {
     )
     .join('');
 
-  const touchPreviewBtns = data.categories
-    .map((cat) => {
-      const shortLabel = escapeHtml(cat.shortLabel[activeLang]);
-      return `<button type="button" class="role-preview-btn" data-action="preview-role" data-category="${escapeHtml(cat.id)}" aria-expanded="false">${shortLabel}</button>`;
-    })
-    .join('');
-
   return `
-    <section id="${homeId}" class="home" aria-label="${escapeHtml(ui.nav.backHome)}">
-      <div class="stage">
-        <div class="statement-wrap">
-          ${renderStatementMarkup(activeLang, data)}
-        </div>
-        <div class="hint-row">
-          <div class="touch-preview-bar" role="group" aria-label="${escapeHtml(ui.hero.previewLabel)}">
-            <span class="touch-preview-label">${escapeHtml(ui.hero.previewLabel)}:</span>
-            ${touchPreviewBtns}
-          </div>
-          <p class="hint" id="hero-hint">${escapeHtml(ui.hero.hintDesktop)}</p>
-        </div>
+    <section id="${homeId}" class="home-layout-01" aria-label="${escapeHtml(ui.nav.backHome)}">
+      <div class="home-topbar">
+        <span class="muted-label">${escapeHtml(ui.nav.backHome)}</span>
+        <h1 class="index-intro">${escapeHtml(hi.introRight)}</h1>
       </div>
+      <ul class="index-list">${rows}</ul>
+      <p class="home-footnote">${escapeHtml(hi.footnote)}</p>
     </section>
     <section id="${contactId}" class="contact-block" aria-labelledby="contact-heading">
       <h2 id="contact-heading" class="section-heading" tabindex="-1">${escapeHtml(contact.heading)}</h2>
@@ -107,38 +137,6 @@ export function renderHomeAndContactMarkup(lang, data) {
       </ul>
       <p class="contact-lead">${escapeHtml(contact.lead)}</p>
     </section>
-  `;
-}
-
-export function renderPreviewStripMarkup(categoryId, lang, data) {
-  const activeLang = normalizeLanguage(lang);
-  const ui = data.ui[activeLang];
-  const cat = getCategoryById(categoryId, data);
-  if (!cat) return '';
-
-  const matchingWorks = filterWorksByCategory(data.works, categoryId);
-  const thumbs = matchingWorks.slice(0, 3).map((work) => {
-    const loc = work.locales[activeLang];
-    const src = buildPlaceholderDataUri({
-      id: work.slug,
-      label: work.thumbLabel,
-      ratioWidth: 320,
-      ratioHeight: 240,
-      variant: work.variant
-    });
-    return `<div class="strip-thumb"><img src="${src}" width="320" height="240" alt="${escapeHtml(loc.title)}"></div>`;
-  });
-
-  const countStr = String(matchingWorks.length).padStart(2, '0');
-  const catHash = buildHash({ view: 'work', category: categoryId }, activeLang, data);
-
-  return `
-    <div class="strip-thumbs">${thumbs.join('')}</div>
-    <div class="strip-meta">
-      <span class="strip-caption">${escapeHtml(cat.shortLabel[activeLang])} · ${countStr} ${escapeHtml(ui.work.itemsWord)}</span>
-      <a class="btn-outline" href="${catHash}">${escapeHtml(ui.hero.openCategory)} →</a>
-      <button type="button" class="btn-outline" data-action="close-strip">${escapeHtml(ui.hero.closePreview)}</button>
-    </div>
   `;
 }
 
@@ -462,12 +460,12 @@ function mountPortfolioApp() {
 
   const state = {
     lang: normalizeLanguage(localStorage.getItem('portfolio_lang') || document.documentElement.lang),
-    activeStripCategory: null,
-    stripPinned: false,
+    expandedCategory: null,
+    drawerPinned: false,
+    hoverCloseTimer: null,
     suppressFocusOpen: false,
     lastFocusedBeforeModal: null,
-    lastFocusedBeforeStrip: null,
-    rafPending: false,
+    lastFocusedBeforeDrawer: null,
     dragContext: {
       scroller: null,
       isPointerDown: false,
@@ -488,7 +486,6 @@ function mountPortfolioApp() {
     navContact: document.getElementById('nav-contact'),
     langToggle: document.getElementById('lang-toggle'),
     viewStatus: document.getElementById('view-status'),
-    previewStrip: document.getElementById('preview-strip'),
     footerNote: document.getElementById('footer-note'),
     footerOwner: document.getElementById('footer-owner'),
     modal: document.getElementById('placeholder-modal'),
@@ -511,67 +508,50 @@ function mountPortfolioApp() {
     els.mobileMenuToggle.textContent = open ? ui.nav.menuClose : ui.nav.menuOpen;
   }
 
-  function closePreviewStrip(restoreFocus = false) {
-    state.activeStripCategory = null;
-    state.stripPinned = false;
-    els.previewStrip.hidden = true;
-    els.previewStrip.innerHTML = '';
-
-    const statement = appRoot.querySelector('.statement');
-    if (statement) {
-      statement.classList.remove('is-dimmed');
-      statement.querySelectorAll('.role-group').forEach((g) => g.classList.remove('is-active'));
+  function clearHoverCloseTimer() {
+    if (state.hoverCloseTimer) {
+      clearTimeout(state.hoverCloseTimer);
+      state.hoverCloseTimer = null;
     }
-    appRoot
-      .querySelectorAll('.role-preview-btn')
-      .forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+  }
 
-    if (restoreFocus && state.lastFocusedBeforeStrip) {
+  function syncDrawerState() {
+    appRoot.querySelectorAll('.index-row').forEach((row) => {
+      const isExpanded = row.dataset.category === state.expandedCategory;
+      row.classList.toggle('is-expanded', isExpanded);
+      const btn = row.querySelector('.index-preview-btn');
+      const drawer = row.querySelector('.index-row-drawer');
+      if (btn) btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      if (drawer) {
+        drawer.setAttribute('aria-hidden', isExpanded ? 'false' : 'true');
+        if ('inert' in drawer) drawer.inert = !isExpanded;
+      }
+    });
+  }
+
+  function openIndexDrawer(categoryId, triggerEl = null, pinned = false) {
+    clearHoverCloseTimer();
+    if (!categoryId) return;
+    state.expandedCategory = categoryId;
+    state.drawerPinned = pinned;
+    if (triggerEl) state.lastFocusedBeforeDrawer = triggerEl;
+    syncDrawerState();
+  }
+
+  function closeIndexDrawer(restoreFocus = false) {
+    clearHoverCloseTimer();
+    state.expandedCategory = null;
+    state.drawerPinned = false;
+    syncDrawerState();
+
+    if (restoreFocus && state.lastFocusedBeforeDrawer) {
       state.suppressFocusOpen = true;
-      state.lastFocusedBeforeStrip.focus();
-      state.lastFocusedBeforeStrip = null;
+      state.lastFocusedBeforeDrawer.focus();
+      state.lastFocusedBeforeDrawer = null;
       requestAnimationFrame(() => {
         state.suppressFocusOpen = false;
       });
     }
-  }
-
-  function openPreviewStrip(categoryId, triggerEl = null, pinned = false) {
-    const markup = renderPreviewStripMarkup(categoryId, state.lang, PORTFOLIO_DATA);
-    if (!markup) return;
-
-    state.activeStripCategory = categoryId;
-    state.stripPinned = pinned;
-    if (triggerEl) state.lastFocusedBeforeStrip = triggerEl;
-    els.previewStrip.innerHTML = markup;
-    els.previewStrip.hidden = false;
-
-    const statement = appRoot.querySelector('.statement');
-    if (statement) {
-      statement.classList.add('is-dimmed');
-      statement.querySelectorAll('.role-group').forEach((group) => {
-        group.classList.toggle('is-active', group.dataset.category === categoryId);
-      });
-    }
-    appRoot.querySelectorAll('.role-preview-btn').forEach((btn) => {
-      btn.setAttribute('aria-expanded', btn.dataset.category === categoryId ? 'true' : 'false');
-    });
-  }
-
-  function updateChipScrollProgress() {
-    state.rafPending = false;
-    const homeEl = appRoot.querySelector('.home');
-    if (!homeEl) return;
-
-    if (prefersReducedMotion() || window.innerWidth <= 600) {
-      homeEl.style.setProperty('--chip-progress', '1');
-      return;
-    }
-
-    const stageDistance = Math.max(1, homeEl.offsetHeight - window.innerHeight);
-    const scrolled = Math.min(stageDistance, Math.max(0, window.scrollY - homeEl.offsetTop));
-    const progress = Number((scrolled / stageDistance).toFixed(3));
-    homeEl.style.setProperty('--chip-progress', String(progress));
   }
 
   function updateCarouselButtons() {
@@ -600,7 +580,6 @@ function mountPortfolioApp() {
     els.langToggle.textContent = ui.nav.switchLang;
     els.langToggle.setAttribute('aria-label', ui.nav.switchLangLabel);
     els.primaryNav.setAttribute('aria-label', ui.nav.navLabel);
-    els.previewStrip.setAttribute('aria-label', ui.nav.previewLabel);
     els.footerOwner.textContent = `${PORTFOLIO_DATA.ownerPlaceholder[state.lang]}, ${PORTFOLIO_DATA.yearLabel}`;
     els.footerNote.textContent =
       state.lang === 'en' ? 'Placeholder Editorial Portfolio' : 'Placeholder Portofolio Editorial';
@@ -638,45 +617,50 @@ function mountPortfolioApp() {
   }
 
   function wireHomeInteractions() {
-    const hint = document.getElementById('hero-hint');
-    if (hint) {
-      const ui = PORTFOLIO_DATA.ui[state.lang];
-      hint.textContent = supportsHover() ? ui.hero.hintDesktop : ui.hero.hintTouch;
-    }
-    updateChipScrollProgress();
+    syncDrawerState();
 
-    appRoot.querySelectorAll('.role-group').forEach((group) => {
-      const categoryId = group.dataset.category;
-      const roleLink = group.querySelector('.role-link');
+    const listEl = appRoot.querySelector('.index-list');
+    if (!listEl) return;
 
-      group.addEventListener('mouseenter', () => {
-        if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, null, false);
+    listEl.querySelectorAll('.index-row').forEach((row) => {
+      const categoryId = row.dataset.category;
+      const rowLink = row.querySelector('.index-row-link');
+
+      row.addEventListener('mouseenter', () => {
+        if (supportsHover() && !state.drawerPinned) {
+          openIndexDrawer(categoryId, null, false);
+        }
       });
-      group.addEventListener('mouseleave', (event) => {
-        if (!supportsHover() || state.stripPinned) return;
-        const nextTarget = event.relatedTarget;
-        if (nextTarget && els.previewStrip.contains(nextTarget)) return;
-        closePreviewStrip(false);
+
+      row.addEventListener('mouseleave', (event) => {
+        if (!supportsHover() || state.drawerPinned) return;
+        const nextRow = event.relatedTarget?.closest?.('.index-row');
+        if (nextRow) return;
+        clearHoverCloseTimer();
+        state.hoverCloseTimer = setTimeout(() => {
+          if (!state.drawerPinned) closeIndexDrawer(false);
+        }, 75);
       });
-      if (roleLink) {
-        roleLink.addEventListener('focus', () => {
+
+      if (rowLink) {
+        rowLink.addEventListener('focus', () => {
           if (state.suppressFocusOpen) {
             state.suppressFocusOpen = false;
             return;
           }
-          if (supportsHover() && !state.stripPinned) openPreviewStrip(categoryId, roleLink, false);
+          if (supportsHover() && !state.drawerPinned) {
+            openIndexDrawer(categoryId, rowLink, false);
+          }
         });
       }
     });
 
-    appRoot.querySelectorAll('.role-preview-btn').forEach((previewBtn) => {
-      const categoryId = previewBtn.dataset.category;
-      previewBtn.addEventListener('click', () => {
-        if (state.stripPinned && state.activeStripCategory === categoryId) {
-          closePreviewStrip(false);
-        } else {
-          openPreviewStrip(categoryId, previewBtn, true);
-        }
+    listEl.addEventListener('focusout', () => {
+      requestAnimationFrame(() => {
+        if (state.drawerPinned || !state.expandedCategory) return;
+        const active = document.activeElement;
+        if (active && listEl.contains(active)) return;
+        closeIndexDrawer(false);
       });
     });
   }
@@ -770,7 +754,7 @@ function mountPortfolioApp() {
   function renderCurrentRoute() {
     const ui = PORTFOLIO_DATA.ui[state.lang];
     const route = parseHashRoute(window.location.hash, state.lang, PORTFOLIO_DATA);
-    closePreviewStrip(false);
+    closeIndexDrawer(false);
     syncChromeLabels(route);
 
     els.viewStatus.textContent = ui.nav.announcedView[route.view] || '';
@@ -815,24 +799,7 @@ function mountPortfolioApp() {
 
   // Event wiring
   window.addEventListener('hashchange', renderCurrentRoute);
-  window.addEventListener(
-    'resize',
-    () => {
-      updateCarouselButtons();
-      updateChipScrollProgress();
-    },
-    { passive: true }
-  );
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!state.rafPending) {
-        state.rafPending = true;
-        requestAnimationFrame(updateChipScrollProgress);
-      }
-    },
-    { passive: true }
-  );
+  window.addEventListener('resize', updateCarouselButtons, { passive: true });
 
   els.langToggle.addEventListener('click', () => {
     const nextLang = state.lang === 'id' ? 'en' : 'id';
@@ -870,35 +837,11 @@ function mountPortfolioApp() {
     }
   });
 
-  const handleStripFocusOut = () => {
-    requestAnimationFrame(() => {
-      if (state.stripPinned || els.previewStrip.hidden) return;
-      const active = document.activeElement;
-      if (active && (els.previewStrip.contains(active) || active.closest?.('.role-group'))) return;
-      closePreviewStrip(false);
-    });
-  };
-  appRoot.addEventListener('focusout', handleStripFocusOut);
-  els.previewStrip.addEventListener('focusout', handleStripFocusOut);
-
   const stopGlobalDrag = () => {
     state.dragContext.isPointerDown = false;
   };
   window.addEventListener('pointerup', stopGlobalDrag);
   window.addEventListener('pointercancel', stopGlobalDrag);
-
-  els.previewStrip.addEventListener('mouseleave', (event) => {
-    if (!supportsHover() || state.stripPinned) return;
-    const nextTarget = event.relatedTarget;
-    if (nextTarget && nextTarget.closest && nextTarget.closest('.role-group')) return;
-    closePreviewStrip(false);
-  });
-
-  els.previewStrip.addEventListener('click', (event) => {
-    if (event.target.closest('[data-action="close-strip"]')) {
-      closePreviewStrip(true);
-    }
-  });
 
   els.modalCloseBtn.addEventListener('click', closePlaceholderModal);
   els.modal.addEventListener('cancel', (event) => {
@@ -921,7 +864,16 @@ function mountPortfolioApp() {
     if (!actionEl) return;
     const action = actionEl.dataset.action;
 
-    if (action === 'reset-filter') {
+    if (action === 'preview-index-row') {
+      const categoryId = actionEl.dataset.category;
+      if (state.drawerPinned && state.expandedCategory === categoryId) {
+        closeIndexDrawer(false);
+      } else {
+        openIndexDrawer(categoryId, actionEl, true);
+      }
+    } else if (action === 'close-index-drawer') {
+      closeIndexDrawer(true);
+    } else if (action === 'reset-filter') {
       window.location.hash = buildHash({ view: 'work', category: null }, state.lang, PORTFOLIO_DATA);
     } else if (action === 'scroll-prev' || action === 'scroll-next') {
       const scroller = document.getElementById('works-scroller');
@@ -968,7 +920,7 @@ function mountPortfolioApp() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (!els.previewStrip.hidden) closePreviewStrip(true);
+    if (state.expandedCategory) closeIndexDrawer(true);
     if (els.primaryNav.classList.contains('is-open')) {
       setMobileMenuOpen(false);
       els.mobileMenuToggle.focus();

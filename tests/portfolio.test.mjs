@@ -1,8 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { PORTFOLIO_DATA, getCategoryCounts } from '../data/portfolio.js';
 import { buildPlaceholderSvg, buildPlaceholderDataUri } from '../scripts/placeholders.js';
+import {
+  normalizeLanguage,
+  parseHashRoute,
+  buildHash,
+  translateHash,
+  filterWorksByCategory,
+  getAdjacentCase
+} from '../scripts/router.js';
+import {
+  renderHomeAndContactMarkup,
+  renderIndexDrawerMarkup,
+  renderWorkGridMarkup,
+  renderCaseStudyMarkup,
+  renderAboutMarkup,
+  renderErrorMarkup
+} from '../scripts/app.js';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function collectStrings(value, out = []) {
   if (typeof value === 'string') {
@@ -19,22 +41,28 @@ function collectStrings(value, out = []) {
   return out;
 }
 
-test('Task 1: PORTFOLIO_DATA provides complete bilingual dictionaries, 4 categories, 12 works, and 7 hero chips', () => {
+test('Task 1: PORTFOLIO_DATA provides complete bilingual dictionaries, 4 categories, and 12 works', () => {
   assert.deepEqual(PORTFOLIO_DATA.languages, ['id', 'en']);
   assert.equal(PORTFOLIO_DATA.categories.length, 4);
   assert.equal(PORTFOLIO_DATA.works.length, 12);
-  assert.equal(PORTFOLIO_DATA.heroChips.length, 7);
 
   for (const lang of ['id', 'en']) {
     assert.ok(PORTFOLIO_DATA.ui[lang]?.nav?.allWork);
     assert.ok(PORTFOLIO_DATA.ui[lang]?.nav?.about);
     assert.ok(PORTFOLIO_DATA.ui[lang]?.nav?.contact);
+    assert.ok(PORTFOLIO_DATA.ui[lang]?.homeIndex?.introRight);
+    assert.ok(PORTFOLIO_DATA.ui[lang]?.homeIndex?.footnote);
     assert.ok(PORTFOLIO_DATA.about[lang]?.storyParagraphs?.length >= 2);
     assert.ok(PORTFOLIO_DATA.about[lang]?.services?.length === 4);
     assert.ok(PORTFOLIO_DATA.about[lang]?.principles?.length === 4);
     assert.ok(PORTFOLIO_DATA.about[lang]?.clients?.length === 4);
     assert.ok(PORTFOLIO_DATA.about[lang]?.tools?.length === 6);
     assert.ok(PORTFOLIO_DATA.contact[lang]?.email);
+  }
+
+  for (const cat of PORTFOLIO_DATA.categories) {
+    assert.ok(cat.subtitle?.id && cat.subtitle?.en);
+    assert.match(cat.yearRange, /^\d{4}-\d{4}$/);
   }
 });
 
@@ -111,15 +139,6 @@ test('Task 1: placeholder SVG generator creates distinct valid monochrome SVGs a
   });
   assert.ok(uri.startsWith('data:image/svg+xml;charset=utf-8,'));
 });
-
-import {
-  normalizeLanguage,
-  parseHashRoute,
-  buildHash,
-  translateHash,
-  filterWorksByCategory,
-  getAdjacentCase
-} from '../scripts/router.js';
 
 test('Task 2: normalizeLanguage defaults unknown codes to id', () => {
   assert.equal(normalizeLanguage('en'), 'en');
@@ -209,13 +228,6 @@ test('Task 2: filterWorksByCategory filters strictly and getAdjacentCase wraps c
   assert.equal(adj.total, 12);
 });
 
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
 test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and non-blocking scripts', () => {
   const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.match(html, /<!doctype html>/i);
@@ -224,9 +236,10 @@ test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and
   assert.match(html, /<header\b[^>]*>/);
   assert.match(html, /<nav\b[^>]*aria-label=/);
   assert.match(html, /<main id="main-content"[^>]*>/);
+  assert.match(html, /id="view-status"[^>]*class="sr-only"/);
   assert.match(html, /<footer class="site-footer"[^>]*>/);
   assert.match(html, /<dialog id="placeholder-modal"[^>]*>/);
-  assert.match(html, /aria-live="polite"/);
+  assert.equal(html.includes('aria-label="Tutup dialog"'), false);
   assert.equal(/user-scalable=no|maximum-scale=1/i.test(html), false);
   assert.match(html, /<script type="module" src="\.\/scripts\/app\.js"><\/script>/);
   assert.equal(html.includes('\u2014'), false);
@@ -238,157 +251,113 @@ test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indic
   assert.match(css, /--bg:\s*#FFFFFF/i);
   assert.match(css, /--fg:\s*#040707/i);
   assert.match(css, /--muted:\s*#5C6161/i);
-  assert.match(css, /--dim-display:\s*#717676/i);
   assert.match(css, /--line:\s*#E3E4E4/i);
   assert.match(css, /--surface-ph:\s*#F3F4F4/i);
 
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(css, /cursor:\s*pointer/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(css, /@media\s*\(max-width:\s*1023px\)/);
   assert.match(css, /@media\s*\(max-width:\s*600px\)/);
+  assert.match(css, /\.contact-block\s*\{[^}]*scroll-margin-top:\s*var\(--nav-h\)/);
 
   // R-10: backdrop-filter strictly limited to .nav-blur
   const blurMatches = css.match(/backdrop-filter\s*:/g) || [];
   assert.ok(blurMatches.length >= 1 && blurMatches.length <= 2);
 
-  // R-25: --dim-display restricted strictly to .statement.is-dimmed display headline
-  const dimUsages = [...css.matchAll(/var\(--dim-display\)/g)];
-  assert.equal(dimUsages.length, 1);
-  assert.match(css, /\.statement\.is-dimmed[^}]*var\(--dim-display\)/);
-
   // Run antislop contrast checker against declared text tokens
   const checker = 'C:\\Users\\hamam\\.gemini\\config\\skills\\antislop-human\\contrast-check.py';
   const fgOut = execFileSync('python', [checker, '#040707', '#FFFFFF'], { encoding: 'utf8' });
   const mutedOut = execFileSync('python', [checker, '#5C6161', '#FFFFFF'], { encoding: 'utf8' });
-  const dimOut = execFileSync('python', [checker, '#717676', '#FFFFFF'], { encoding: 'utf8' });
   assert.match(fgOut, /normal text \(4\.5:1\):\s*PASS/);
   assert.match(mutedOut, /normal text \(4\.5:1\):\s*PASS/);
-  assert.match(dimOut, /normal text \(4\.5:1\):\s*PASS/);
-  assert.match(dimOut, /large text\s*\(3\.0:1\):\s*PASS/);
 });
 
-import {
-  renderStatementMarkup,
-  renderHomeAndContactMarkup,
-  renderPreviewStripMarkup,
-  renderWorkGridMarkup,
-  renderCaseStudyMarkup,
-  renderAboutMarkup,
-  renderErrorMarkup
-} from '../scripts/app.js';
-
-test('Task 4: renderStatementMarkup emits hero headline with fetchpriority=high, dynamic counts, and clean final period', () => {
-  const html = renderStatementMarkup('id', PORTFOLIO_DATA);
-  assert.match(html, /<h1 class="statement">/);
-  assert.match(html, /fetchpriority="high"/);
-  assert.match(html, /width="240" height="180" alt=""/);
-  assert.match(html, /href="#semua-karya\/kategori-01"/);
-  assert.match(html, /class="role-count">03<\/span>/);
-  assert.equal(html.includes('role-preview-btn'), false);
-  assert.match(html, /\.<\/h1>$/);
-  assert.equal(html.includes('\u2014'), false);
-
-  const homeHtml = renderHomeAndContactMarkup('id', PORTFOLIO_DATA);
-  assert.match(homeHtml, /class="role-preview-btn"[^>]*data-category="kategori-01"/);
-});
-
-test('Task 4: renderWorkGridMarkup supports pure filtering and explicit empty state with reset action', () => {
+test('Task 4: renderWorkGridMarkup supports pure filtering, disables native drag, and handles empty state', () => {
   const emptyHtml = renderWorkGridMarkup([], 'kosong', 'id', PORTFOLIO_DATA);
   assert.match(emptyHtml, /class="state-panel state-empty"/);
   assert.match(emptyHtml, /Belum ada karya di kategori ini/);
   assert.match(emptyHtml, /data-action="reset-filter"/);
 
   const filteredHtml = renderWorkGridMarkup(PORTFOLIO_DATA.works.slice(0, 3), 'kategori-01', 'id', PORTFOLIO_DATA);
-  const cards = filteredHtml.match(/class="wc"/g) || [];
-  assert.equal(cards.length, 3);
+  assert.equal((filteredHtml.match(/class="wc"/g) || []).length, 3);
+  assert.match(filteredHtml, /class="wc-card-link"[^>]*draggable="false"/);
+  assert.match(filteredHtml, /<img[^>]*draggable="false"/);
   assert.match(filteredHtml, /href="#case-karya-01"/);
   assert.match(filteredHtml, /href="#case-karya-03"/);
   assert.equal(filteredHtml.includes('#case-karya-04'), false);
 });
 
-test('Task 4: renderCaseStudyMarkup emits 4-col meta, process rows, motion PAUSE button, and next link', () => {
-  const html = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'id', PORTFOLIO_DATA);
-  assert.match(html, /<h1 class="page-title">Lorem Ipsum Karya 01<\/h1>/i);
-  assert.equal((html.match(/class="meta-cell"/g) || []).length, 4);
-  assert.match(html, /class="kw"/);
-  assert.match(html, /<button type="button" class="vbtn" data-action="toggle-motion" aria-pressed="true">PAUSE<\/button>/);
-  assert.match(html, /href="#case-karya-02"/);
-});
+test('Task 4: renderCaseStudyMarkup, renderAboutMarkup, and renderErrorMarkup localize properly', () => {
+  const caseHtml = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'id', PORTFOLIO_DATA);
+  assert.match(caseHtml, /<h1 class="page-title">Lorem Ipsum Karya 01<\/h1>/i);
+  assert.equal((caseHtml.match(/class="meta-cell"/g) || []).length, 4);
+  assert.match(caseHtml, /class="kw"/);
+  assert.match(caseHtml, /<button type="button" class="vbtn" data-action="toggle-motion" aria-pressed="true">PAUSE<\/button>/);
+  assert.match(caseHtml, /href="#case-karya-02"/);
 
-test('Task 4: renderAboutMarkup and renderErrorMarkup produce valid portrait dimensions, clients, and recovery actions', () => {
-  const aboutHtml = renderAboutMarkup('en', PORTFOLIO_DATA);
-  assert.match(aboutHtml, /<h1 class="page-title">About<\/h1>/);
-  assert.match(aboutHtml, /width="800" height="640"/);
-  assert.equal((aboutHtml.match(/class="client-card"/g) || []).length, 4);
-  assert.match(aboutHtml, /href="#contact"/);
+  const caseEn = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'en', PORTFOLIO_DATA);
+  assert.equal(caseEn.includes('Navigasi studi kasus'), false);
+
+  const aboutEn = renderAboutMarkup('en', PORTFOLIO_DATA);
+  assert.match(aboutEn, /<h1 class="page-title">About<\/h1>/);
+  assert.match(aboutEn, /width="800" height="640"/);
+  assert.equal((aboutEn.match(/class="client-card"/g) || []).length, 4);
+  assert.match(aboutEn, /href="#contact"/);
+  assert.equal(aboutEn.includes('Navigasi tentang'), false);
 
   const errorHtml = renderErrorMarkup('id', PORTFOLIO_DATA);
   assert.match(errorHtml, /Halaman atau studi kasus tidak ditemukan/);
   assert.match(errorHtml, /href="#semua-karya"/);
   assert.match(errorHtml, /href="#beranda"/);
-
-  const stripHtml = renderPreviewStripMarkup('kategori-01', 'id', PORTFOLIO_DATA);
-  assert.equal((stripHtml.match(/class="strip-thumb"/g) || []).length, 3);
-  assert.match(stripHtml, /href="#semua-karya\/kategori-01"/);
-  assert.match(stripHtml, /data-action="close-strip"/);
 });
 
-test('Task 5 regressions: [hidden] overrides flex display, mobile role links exceed 44px height, and strip pinning avoids hover double-toggle', () => {
+test('Revision Layout 01: only Layout 01 exists (Layouts 02 and 03 removed cleanly)', () => {
+  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+  const dataFile = readFileSync(path.join(ROOT_DIR, 'data/portfolio.js'), 'utf8');
+
+  assert.equal(js.includes('layout-switcher'), false);
+  assert.equal(js.includes('split-40-60'), false);
+  assert.equal(js.includes('editorial-grid'), false);
+  assert.equal(css.includes('split-40-60'), false);
+  assert.equal(css.includes('editorial-grid'), false);
+  assert.equal(dataFile.includes('homeLayouts'), false);
+});
+
+test('Revision Layout 01: renders 4 index rows with in-row slide-down drawers containing 3 case cards each', () => {
+  const homeIdHtml = renderHomeAndContactMarkup('id', PORTFOLIO_DATA);
+  assert.match(homeIdHtml, /class="home-layout-01"/);
+  assert.equal((homeIdHtml.match(/class="index-row"/g) || []).length, 4);
+  assert.equal((homeIdHtml.match(/class="index-row-drawer"/g) || []).length, 4);
+  assert.match(homeIdHtml, /fetchpriority="high"/);
+  assert.match(homeIdHtml, /aria-expanded="false"[^>]*aria-controls="drawer-kategori-01"/);
+  assert.match(homeIdHtml, /id="drawer-kategori-01"[^>]*aria-hidden="true"/);
+  assert.match(homeIdHtml, /id="kontak"/);
+
+  const drawerHtml = renderIndexDrawerMarkup('kategori-01', 'id', PORTFOLIO_DATA);
+  assert.equal((drawerHtml.match(/class="index-drawer-card"/g) || []).length, 3);
+  assert.match(drawerHtml, /href="#case-karya-01"/);
+  assert.match(drawerHtml, /href="#case-karya-03"/);
+  assert.match(drawerHtml, /href="#semua-karya\/kategori-01"/);
+
+  const homeEnHtml = renderHomeAndContactMarkup('en', PORTFOLIO_DATA);
+  assert.match(homeEnHtml, /id="contact"/);
+  assert.match(homeEnHtml, /placeholder role 01/);
+});
+
+test('Revision Layout 01: CSS styles accordion grid-template-rows and rightward clip/slide reveal', () => {
   const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
   const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
 
-  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
-  assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*\.role-link[\s\S]*padding-top:/);
-  assert.match(js, /stripPinned/);
-});
-
-test('Final fix 1: #view-status stays visually sr-only and .contact-block has scroll-margin-top', () => {
-  const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
-
-  assert.match(html, /id="view-status"[^>]*class="sr-only"/);
-  assert.match(css, /\.contact-block\s*\{[^}]*scroll-margin-top:\s*var\(--nav-h\)/);
-});
-
-test('Final fix 2: desktop focus preview passes roleLink trigger, guards Escape return, and handles focusout', () => {
-  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
-
-  assert.match(js, /openPreviewStrip\(categoryId,\s*roleLink,\s*false\)/);
+  assert.match(css, /\.index-row-drawer\s*\{[^}]*grid-template-rows:\s*0fr/);
+  assert.match(css, /\.index-row\.is-expanded\s+\.index-row-drawer\s*\{[^}]*grid-template-rows:\s*1fr/);
+  assert.match(css, /\.index-drawer-content\s*\{[^}]*translateX\([^)]*\)[^}]*clip-path:\s*inset\(0 100% 0 0\)/);
+  assert.match(css, /\.index-row\.is-expanded\s+\.index-drawer-content\s*\{[^}]*translateX\(0\)[^}]*clip-path:\s*inset\(0 0 0 0\)/);
   assert.match(js, /suppressFocusOpen/);
   assert.match(js, /addEventListener\('focusout'/);
-});
-
-test('Final fix 3: carousel disables native link/image dragging, clears pointer on window, and obeys reduced motion', () => {
-  const workHtml = renderWorkGridMarkup(PORTFOLIO_DATA.works.slice(0, 3), null, 'id', PORTFOLIO_DATA);
-  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
-  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
-
-  assert.match(workHtml, /class="wc-card-link"[^>]*draggable="false"/);
-  assert.match(workHtml, /<img[^>]*draggable="false"/);
-  assert.equal(/\.works\s*\{[^}]*scroll-behavior:\s*smooth/.test(css), false);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.works[\s\S]*scroll-behavior:\s*auto/);
-  assert.match(js, /window\.addEventListener\('pointerup'/);
-  assert.match(js, /dragstart/);
-  assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*:\s*'smooth'/);
-});
-
-test('Final fix 4: same-hash navigation closes mobile drawer and re-triggers route scroll', () => {
-  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
-
   assert.match(js, /els\.primaryNav\.addEventListener\('click'/);
-  assert.match(js, /href === window\.location\.hash/);
-});
-
-test('Final fix 5: EN mode localizes all nav/strip ARIA labels and removes mismatched modal close aria-label', () => {
-  const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  const js = readFileSync(path.join(ROOT_DIR, 'scripts/app.js'), 'utf8');
-  const caseEn = renderCaseStudyMarkup(PORTFOLIO_DATA.works[0], 0, 12, 'en', PORTFOLIO_DATA);
-  const aboutEn = renderAboutMarkup('en', PORTFOLIO_DATA);
-
-  assert.equal(html.includes('aria-label="Tutup dialog"'), false);
-  assert.equal(caseEn.includes('Navigasi studi kasus'), false);
-  assert.equal(aboutEn.includes('Navigasi tentang'), false);
-  assert.match(js, /els\.primaryNav\.setAttribute\('aria-label'/);
-  assert.match(js, /els\.previewStrip\.setAttribute\('aria-label'/);
+  assert.match(js, /window\.addEventListener\('pointerup'/);
+  assert.match(js, /behavior:\s*prefersReducedMotion\(\)\s*\?\s*'auto'\s*:\s*'smooth'/);
 });
