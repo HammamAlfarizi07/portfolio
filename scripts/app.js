@@ -63,7 +63,6 @@ export function renderIndexDrawerMarkup(categoryId, lang, data, options = {}) {
       <div class="index-drawer-cards">${cardsMarkup}</div>
       <div class="index-drawer-actions">
         <a class="btn-outline" href="${catHash}">${escapeHtml(hi.openCategory)} →</a>
-        <button type="button" class="btn-outline index-drawer-close" data-action="close-index-drawer" data-category="${escapeHtml(categoryId)}">${escapeHtml(hi.closePreview)}</button>
       </div>
     </div>
   `;
@@ -88,16 +87,13 @@ export function renderHomeAndContactMarkup(lang, data) {
 
       return `
         <li class="index-row" data-category="${escapeHtml(cat.id)}">
-          <div class="index-row-head">
-            <a class="index-row-link" href="${catHash}" data-category="${escapeHtml(cat.id)}">
-              <span class="index-num">[${numStr}]</span>
-              <span class="index-role">${escapeHtml(cat.label[activeLang])}</span>
-              <span class="index-sub">${escapeHtml(cat.subtitle[activeLang])}</span>
-              <span class="index-count">${countStr}</span>
-              <span class="index-year">${escapeHtml(cat.yearRange)}</span>
-            </a>
-            <button type="button" class="role-preview-btn index-preview-btn" data-action="preview-index-row" data-category="${escapeHtml(cat.id)}" aria-expanded="false" aria-controls="${drawerId}">${escapeHtml(hi.previewAction)}</button>
-          </div>
+          <a class="index-row-link" href="${catHash}" data-category="${escapeHtml(cat.id)}">
+            <span class="index-num">[${numStr}]</span>
+            <span class="index-role">${escapeHtml(cat.label[activeLang])}</span>
+            <span class="index-sub">${escapeHtml(cat.subtitle[activeLang])}</span>
+            <span class="index-count">${countStr}</span>
+            <span class="index-year">${escapeHtml(cat.yearRange)}</span>
+          </a>
           <div class="index-row-drawer" id="${drawerId}" aria-hidden="true">
             <div class="index-row-drawer-inner">
               ${drawerInner}
@@ -519,10 +515,7 @@ function mountPortfolioApp() {
     appRoot.querySelectorAll('.index-row').forEach((row) => {
       const isExpanded = row.dataset.category === state.expandedCategory;
       row.classList.toggle('is-expanded', isExpanded);
-      row.classList.toggle('is-pinned', isExpanded && state.drawerPinned);
-      const btn = row.querySelector('.index-preview-btn');
       const drawer = row.querySelector('.index-row-drawer');
-      if (btn) btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
       if (drawer) {
         drawer.setAttribute('aria-hidden', isExpanded ? 'false' : 'true');
         if ('inert' in drawer) drawer.inert = !isExpanded;
@@ -651,6 +644,12 @@ function mountPortfolioApp() {
           }
           if (supportsHover() && !state.drawerPinned) {
             openIndexDrawer(categoryId, rowLink, false);
+          }
+        });
+        rowLink.addEventListener('click', (event) => {
+          if (!supportsHover() && state.expandedCategory !== categoryId) {
+            event.preventDefault();
+            openIndexDrawer(categoryId, rowLink, true);
           }
         });
       }
@@ -876,16 +875,7 @@ function mountPortfolioApp() {
     if (!actionEl) return;
     const action = actionEl.dataset.action;
 
-    if (action === 'preview-index-row') {
-      const categoryId = actionEl.dataset.category;
-      if (state.drawerPinned && state.expandedCategory === categoryId) {
-        closeIndexDrawer(false);
-      } else {
-        openIndexDrawer(categoryId, actionEl, true);
-      }
-    } else if (action === 'close-index-drawer') {
-      closeIndexDrawer(true);
-    } else if (action === 'reset-filter') {
+    if (action === 'reset-filter') {
       window.location.hash = buildHash({ view: 'work', category: null }, state.lang, PORTFOLIO_DATA);
     } else if (action === 'scroll-prev' || action === 'scroll-next') {
       const scroller = document.getElementById('works-scroller');

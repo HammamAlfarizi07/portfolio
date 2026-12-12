@@ -243,30 +243,6 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   opacity: 0.84;
 }
 
-.role-preview-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 500;
-  border: 1px solid var(--fg);
-  background: var(--bg);
-  color: var(--fg);
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.role-preview-btn:hover {
-  background: var(--surface-ph);
-}
-
-.role-preview-btn[aria-expanded="true"] {
-  background: var(--fg);
-  color: var(--bg);
-}
-
 /* Layout 01: Interactive Index / Archive List with In-Row Accordion Drawer */
 .home-layout-01 {
   padding: calc(var(--nav-h) + 22px) var(--inset) clamp(44px, 6vw, 84px);
@@ -306,14 +282,8 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   background: var(--surface-ph);
 }
 
-.index-row-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .index-row-link {
-  flex: 1 1 auto;
+  width: 100%;
   display: grid;
   grid-template-columns: 56px minmax(200px, 1.5fr) minmax(180px, 1.4fr) 56px 104px;
   align-items: center;
@@ -340,10 +310,6 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
 .index-sub {
   font-size: 15px;
   color: var(--muted);
-}
-
-.index-preview-btn {
-  flex-shrink: 0;
 }
 
 /* Smooth downward push (0fr -> 1fr) + rightward slide wipe */
@@ -439,14 +405,6 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
   flex-wrap: wrap;
   gap: 10px;
   flex-shrink: 0;
-}
-
-.index-drawer-close {
-  display: none;
-}
-
-.index-row.is-pinned .index-drawer-close {
-  display: inline-flex;
 }
 
 .home-footnote {
@@ -1239,27 +1197,16 @@ body:not([data-view="home"]):not([data-view="contact"]) .site-header {
     border-bottom: 0;
   }
 
-  .index-row-head {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 12px 0;
-  }
-
   .index-row-link {
     grid-template-columns: 44px minmax(0, 1fr) 40px;
     gap: 8px 10px;
-    padding: 4px 0;
-    min-height: 44px;
+    padding: 16px 0;
+    min-height: 52px;
   }
 
   .index-year,
   .index-sub {
     display: none;
-  }
-
-  .index-preview-btn {
-    align-self: flex-start;
   }
 
   .index-drawer-content {

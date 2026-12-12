@@ -326,18 +326,21 @@ test('Revision Layout 01: only Layout 01 exists (Layouts 02 and 03 removed clean
   assert.equal(dataFile.includes('homeLayouts'), false);
 });
 
-test('Revision Layout 01: renders 4 index rows with in-row slide-down drawers containing 3 case cards each', () => {
+test('Revision Layout 01: renders 4 clean index rows without Preview/Close buttons and keeps slide-down drawers', () => {
   const homeIdHtml = renderHomeAndContactMarkup('id', PORTFOLIO_DATA);
   assert.match(homeIdHtml, /class="home-layout-01"/);
   assert.equal((homeIdHtml.match(/class="index-row"/g) || []).length, 4);
   assert.equal((homeIdHtml.match(/class="index-row-drawer"/g) || []).length, 4);
   assert.match(homeIdHtml, /fetchpriority="high"/);
-  assert.match(homeIdHtml, /aria-expanded="false"[^>]*aria-controls="drawer-kategori-01"/);
+  assert.equal(homeIdHtml.includes('index-preview-btn'), false);
+  assert.equal(homeIdHtml.includes('index-drawer-close'), false);
+  assert.equal(homeIdHtml.includes('aria-expanded'), false);
   assert.match(homeIdHtml, /id="drawer-kategori-01"[^>]*aria-hidden="true"/);
   assert.match(homeIdHtml, /id="kontak"/);
 
   const drawerHtml = renderIndexDrawerMarkup('kategori-01', 'id', PORTFOLIO_DATA);
   assert.equal((drawerHtml.match(/class="index-drawer-card"/g) || []).length, 3);
+  assert.equal(drawerHtml.includes('index-drawer-close'), false);
   assert.match(drawerHtml, /href="#case-karya-01"/);
   assert.match(drawerHtml, /href="#case-karya-03"/);
   assert.match(drawerHtml, /href="#semua-karya\/kategori-01"/);

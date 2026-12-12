@@ -288,7 +288,6 @@ export const PORTFOLIO_DATA = {
         switchLangLabel: 'Ganti bahasa ke Inggris',
         backHome: 'beranda',
         navLabel: 'Navigasi utama',
-        previewLabel: 'Pratinjau kategori',
         caseNavLabel: 'Navigasi studi kasus',
         aboutNavLabel: 'Navigasi tentang',
         announcedView: {
@@ -302,8 +301,6 @@ export const PORTFOLIO_DATA = {
       },
       homeIndex: {
         introRight: 'Halo, saya [Nama Anda]. [Profesi utama placeholder].',
-        previewAction: 'Pratinjau',
-        closePreview: 'Tutup',
         openCategory: 'Buka kategori',
         footnote: 'arahkan kursor ke baris peran untuk melihat karya, klik untuk membuka kategori'
       },
@@ -358,7 +355,6 @@ export const PORTFOLIO_DATA = {
         switchLangLabel: 'Switch language to Indonesian',
         backHome: 'home',
         navLabel: 'Main navigation',
-        previewLabel: 'Category preview',
         caseNavLabel: 'Case study navigation',
         aboutNavLabel: 'About navigation',
         announcedView: {
@@ -372,8 +368,6 @@ export const PORTFOLIO_DATA = {
       },
       homeIndex: {
         introRight: 'Hello, I am [Your Name]. [Primary role placeholder].',
-        previewAction: 'Preview',
-        closePreview: 'Close',
         openCategory: 'Open category',
         footnote: 'hover a role row to slide out previews, click to open category'
       },
