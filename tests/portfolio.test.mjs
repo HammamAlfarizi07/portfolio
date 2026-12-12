@@ -208,3 +208,62 @@ test('Task 2: filterWorksByCategory filters strictly and getAdjacentCase wraps c
   assert.equal(adj.index, 11);
   assert.equal(adj.total, 12);
 });
+
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('Task 3: index.html ships complete landmarks, skip link, safe viewport, and non-blocking scripts', () => {
+  const html = readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.match(html, /<!doctype html>/i);
+  assert.match(html, /<html lang="id">/);
+  assert.match(html, /<a class="skip-link" href="#main-content">/);
+  assert.match(html, /<header\b[^>]*>/);
+  assert.match(html, /<nav\b[^>]*aria-label=/);
+  assert.match(html, /<main id="main-content"[^>]*>/);
+  assert.match(html, /<footer class="site-footer"[^>]*>/);
+  assert.match(html, /<dialog id="placeholder-modal"[^>]*>/);
+  assert.match(html, /aria-live="polite"/);
+  assert.equal(/user-scalable=no|maximum-scale=1/i.test(html), false);
+  assert.match(html, /<script type="module" src="\.\/scripts\/app\.js"><\/script>/);
+  assert.equal(html.includes('\u2014'), false);
+});
+
+test('Task 3: styles/main.css enforces palette contrast, 0px radius, focus indicator, 3 breakpoints, and reduced motion', () => {
+  const css = readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+
+  assert.match(css, /--bg:\s*#FFFFFF/i);
+  assert.match(css, /--fg:\s*#040707/i);
+  assert.match(css, /--muted:\s*#5C6161/i);
+  assert.match(css, /--dim-display:\s*#717676/i);
+  assert.match(css, /--line:\s*#E3E4E4/i);
+  assert.match(css, /--surface-ph:\s*#F3F4F4/i);
+
+  assert.match(css, /cursor:\s*pointer/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /@media\s*\(max-width:\s*1023px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*600px\)/);
+
+  // R-10: backdrop-filter strictly limited to .nav-blur
+  const blurMatches = css.match(/backdrop-filter\s*:/g) || [];
+  assert.ok(blurMatches.length >= 1 && blurMatches.length <= 2);
+
+  // R-25: --dim-display restricted strictly to .statement.is-dimmed display headline
+  const dimUsages = [...css.matchAll(/var\(--dim-display\)/g)];
+  assert.equal(dimUsages.length, 1);
+  assert.match(css, /\.statement\.is-dimmed[^}]*var\(--dim-display\)/);
+
+  // Run antislop contrast checker against declared text tokens
+  const checker = 'C:\\Users\\hamam\\.gemini\\config\\skills\\antislop-human\\contrast-check.py';
+  const fgOut = execFileSync('python', [checker, '#040707', '#FFFFFF'], { encoding: 'utf8' });
+  const mutedOut = execFileSync('python', [checker, '#5C6161', '#FFFFFF'], { encoding: 'utf8' });
+  const dimOut = execFileSync('python', [checker, '#717676', '#FFFFFF'], { encoding: 'utf8' });
+  assert.match(fgOut, /normal text \(4\.5:1\):\s*PASS/);
+  assert.match(mutedOut, /normal text \(4\.5:1\):\s*PASS/);
+  assert.match(dimOut, /normal text \(4\.5:1\):\s*PASS/);
+  assert.match(dimOut, /large text\s*\(3\.0:1\):\s*PASS/);
+});
