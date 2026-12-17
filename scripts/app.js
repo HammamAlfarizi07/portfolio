@@ -397,9 +397,15 @@ export function renderAboutMarkup(lang, data) {
   const servicesMarkup = about.services.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
   const principlesMarkup = about.principles
     .map(
-      (item) => `<li>
-        <h3 class="principles-title">${escapeHtml(item.title)}</h3>
-        <p class="principles-body">${escapeHtml(item.body)}</p>
+      (item, idx) => `<li class="principle-row grid5">
+        <div class="col-span-2 principle-head">
+          <span class="principle-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span>
+          <h3 class="principles-title">${escapeHtml(item.title)}</h3>
+          <span class="principle-rule" aria-hidden="true"></span>
+        </div>
+        <div class="col-span-3">
+          <p class="principles-body">${escapeHtml(item.body)}</p>
+        </div>
       </li>`
     )
     .join('');
@@ -423,7 +429,7 @@ export function renderAboutMarkup(lang, data) {
         </div>
         <div class="col-span-2">
           <div class="portrait-box">
-            <img src="${portraitSrc}" width="800" height="640" alt="${escapeHtml(about.portraitLabel)}">
+            <img src="${portraitSrc}" width="800" height="640" fetchpriority="high" alt="${escapeHtml(about.portraitLabel)}">
           </div>
         </div>
       </div>
@@ -431,27 +437,28 @@ export function renderAboutMarkup(lang, data) {
       <div class="case-proc">
         <section class="proc-row grid5">
           <div class="col-span-2"><h2 class="sub-heading">${escapeHtml(about.sections.storyTitle)}</h2></div>
-          <div class="col-span-3">${storyMarkup}</div>
+          <div class="col-span-3"><div class="story-columns">${storyMarkup}</div></div>
         </section>
 
-        <section class="proc-row grid5">
-          <div class="col-span-2"><h2 class="sub-heading">${escapeHtml(about.sections.servicesTitle)}</h2></div>
-          <div class="col-span-3"><ul class="plain-list">${servicesMarkup}</ul></div>
+        <section class="proc-row grid5 about-split-row">
+          <div class="col-span-2 about-col-stack">
+            <h2 class="sub-heading">${escapeHtml(about.sections.servicesTitle)}</h2>
+            <ul class="plain-list">${servicesMarkup}</ul>
+          </div>
+          <div class="col-span-3 about-col-stack">
+            <h2 class="sub-heading">${escapeHtml(about.sections.toolsTitle)}</h2>
+            <ul class="kw">${toolsMarkup}</ul>
+          </div>
         </section>
 
-        <section class="proc-row grid5">
-          <div class="col-span-2"><h2 class="sub-heading">${escapeHtml(about.sections.principlesTitle)}</h2></div>
-          <div class="col-span-3"><ol class="principles-list">${principlesMarkup}</ol></div>
+        <section class="proc-row about-principles-section">
+          <h2 class="sub-heading">${escapeHtml(about.sections.principlesTitle)}</h2>
+          <ol class="principles-rows">${principlesMarkup}</ol>
         </section>
 
         <section class="proc-row grid5">
           <div class="col-span-2"><h2 class="sub-heading">${escapeHtml(about.sections.clientsTitle)}</h2></div>
           <div class="col-span-3"><div class="client-grid">${clientsMarkup}</div></div>
-        </section>
-
-        <section class="proc-row grid5">
-          <div class="col-span-2"><h2 class="sub-heading">${escapeHtml(about.sections.toolsTitle)}</h2></div>
-          <div class="col-span-3"><ul class="kw">${toolsMarkup}</ul></div>
         </section>
       </div>
 

@@ -406,7 +406,13 @@ test('Task 4: renderCaseStudyMarkup renders real images with explicit aspect rat
 
   const aboutEn = renderAboutMarkup('en', PORTFOLIO_DATA);
   assert.match(aboutEn, /<h1 class="page-title">About<\/h1>/);
-  assert.match(aboutEn, /width="800" height="640"/);
+  assert.match(aboutEn, /width="800" height="640" fetchpriority="high"/);
+  assert.match(aboutEn, /class="story-columns"/);
+  assert.match(aboutEn, /class="proc-row grid5 about-split-row"/);
+  assert.match(aboutEn, /class="principles-rows"/);
+  assert.equal((aboutEn.match(/class="principle-row grid5"/g) || []).length, 4);
+  assert.match(aboutEn, /<span class="principle-num" aria-hidden="true">01<\/span>/);
+  assert.match(aboutEn, /<span class="principle-rule" aria-hidden="true"><\/span>/);
   assert.equal((aboutEn.match(/class="client-card"/g) || []).length, 4);
   assert.match(aboutEn, /href="#contact"/);
   assert.equal(aboutEn.includes('Navigasi tentang'), false);
